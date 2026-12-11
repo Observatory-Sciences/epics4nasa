@@ -688,7 +688,17 @@ Module documentation: [Start your IOC](https://epics-modules.github.io/opcua/tut
 
 ### Run the OPC UA server simulation
 
-The simulation is a small Python program that acts as the OPC UA server for these checks. It serves the five nodes in The demo process and its OPC UA nodes, in namespace 2, without security, and changes them like a simple heater: the temperature moves towards the setpoint while the heater is on and falls back to 20 degC when it is off, and the heartbeat counts up once a second. It is in the `opcua-sim` folder of the epics4nasa repository; these steps assume the repository is cloned in your home directory, as `~/epics4nasa`.
+The simulation is a small Python program that acts as the OPC UA server for these checks. It serves the five nodes in The demo process and its OPC UA nodes, in namespace 2, without security, and changes them like a simple heater: the temperature moves towards the setpoint while the heater is on and falls back to 20 degC when it is off, and the heartbeat counts up once a second. It is in the `opcua-sim` folder of the epics4nasa repository.
+
+Copy (clone) the repository into your home directory, as `~/epics4nasa`. The repository is private: git asks for your GitHub user name and, as the password, a personal access token of a GitHub account that has access to the repository.
+
+```text
+cd ~
+git clone https://github.com/Observatory-Sciences/epics4nasa.git
+ls ~/epics4nasa/opcua-sim
+```
+
+`ls` should list `opcua-sim.py`, `pyproject.toml` and `uv.lock`.
 
 Run the simulation on the same host as the IOC. The IOC's `OPCUA_URL`, `opc.tcp://localhost:4840`, then reaches it with no change to `st.cmd`.
 
@@ -755,7 +765,6 @@ They connect to `opc.tcp://localhost:4840`. Each prints a warning first, `Reques
 | The heater runs | `caput DEMO:Setpoint 30`, `caput DEMO:HeaterOn On`, then `camonitor DEMO:Temperature DEMO:Status` | `DEMO:Status` reads `Heating` and the temperature rises from 20. After about 30 s it is close to 30 and `DEMO:Status` reads `At setpoint` |
 | Server-side changes update outputs | `uv run uawrite -n "ns=2;s=Demo.HeaterOn" -t bool false` | The simulation prints `HeaterOn=False`, `caget DEMO:HeaterOn` reads `Off`, and `DEMO:Status` reads `Off` |
 | State alarm | Not possible with the simulation: it never sets `Demo.Status` to 3 (Fault) | With a PLC that can report a fault: `DEMO:Status` reads `Fault` with `MAJOR` severity |
-| Wrong NodeId | Load a record with a misspelt NodeId, such as `ns=2;s=Demo.Temprature`, and restart the IOC | When it connects, the IOC prints `OPC UA session OPC1: item ns=2;s=Demo.Temprature : BadNodeIdUnknown`. That record stays `COMM INVALID`; the other records keep working |
 | Connection loss and recovery | Stop the simulation with Ctrl+C, wait 10 s, then start it again with `uv run opcua-sim.py` | All OPC UA PVs go to `COMM INVALID`. A few seconds after the restart, the IOC prints `OPC UA session OPC1: connected` and the PVs recover. The simulation starts again from its starting values, so `DEMO:Setpoint` and `DEMO:HeaterOn` read `50` and `Off` |
 
 Also to settle once the PLC is known:
