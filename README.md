@@ -13,10 +13,10 @@ and deployment environment for NASA, written by Observatory Sciences.
 
 ## Documents
 
-| Document | Markdown | PDF |
-| --- | --- | --- |
-| EPICS Host Configuration Design: how the Linux hosts that develop and run EPICS are set up, with a step-by-step host setup tutorial | [epics-host-configuration.md](src-docs/epics-host-configuration.md) | [v0.2](pdf-docs/epics-host-configuration-v0.2.pdf) |
-| OPC UA Demo IOC: a tutorial that builds a small IOC connecting five PVs to an OPC UA server | [opcua-demo-ioc.md](src-docs/opcua-demo-ioc.md) | [v0.1](pdf-docs/opcua-demo-ioc-v0.1.pdf) |
+| Document | Markdown |
+| --- | --- |
+| EPICS Host Configuration Design: how the Linux hosts that develop and run EPICS are set up, with a step-by-step host setup tutorial | [epics-host-configuration.md](src-docs/epics-host-configuration.md) |
+| OPC UA Demo IOC: a tutorial that builds a small IOC connecting five PVs to an OPC UA server | [opcua-demo-ioc.md](src-docs/opcua-demo-ioc.md) |
 
 Each document starts with a revision table. The Markdown can be ahead of the
 latest PDF, which is the last released version.
