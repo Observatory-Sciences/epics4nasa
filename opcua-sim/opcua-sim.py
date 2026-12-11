@@ -13,6 +13,10 @@ with no security and anonymous login:
 When the heater is on, the temperature moves towards the setpoint (never below
 ambient); when off, it cools back to ambient. Status 3 (Fault) is never set.
 
+asyncua does not publish the server diagnostics summary, so the sim copies its
+session and subscription counts into those standard nodes (i=2277, 2278, 2285,
+2286) every second, for the IOC's opcuaServerStats.template.
+
 This is throwaway demo code for checking that the IOC can talk to an OPC UA
 server, not a model of real hardware.
 
@@ -27,6 +31,7 @@ import asyncio
 import logging
 
 from asyncua import Server, ua
+from asyncua.server.internal_session import InternalSession
 
 AMBIENT = 20.0  # degC, starting and resting temperature
 SETPOINT = 50.0  # degC, initial setpoint
@@ -37,6 +42,42 @@ AT_SETPOINT_BAND = 0.5  # degC, how close counts as "At setpoint"
 OFF, HEATING, AT_SETPOINT = 0, 1, 2
 
 log = logging.getLogger("opcua-sim")
+
+
+class Diagnostics:
+    """Publishes session and subscription counts in the diagnostics summary.
+
+    asyncua keeps these counts only in private attributes, which may change
+    between asyncua versions. Counts are sampled once a second, so a session or
+    subscription that lives for less than a second can be missed.
+    """
+
+    def __init__(self, server: Server) -> None:
+        self.server = server
+        self.subscriptions = server.iserver.subscription_service.subscriptions
+        self.first_session = InternalSession._counter  # sessions created so far
+        self.seen_subscriptions: set[int] = set()
+        summary = "Server_ServerDiagnostics_ServerDiagnosticsSummary"
+        self.nodes = {
+            name: server.get_node(getattr(ua.ObjectIds, f"{summary}_{name}"))
+            for name in (
+                "CurrentSessionCount",
+                "CumulatedSessionCount",
+                "CurrentSubscriptionCount",
+                "CumulatedSubscriptionCount",
+            )
+        }
+
+    async def update(self) -> None:
+        self.seen_subscriptions.update(self.subscriptions)
+        counts = {
+            "CurrentSessionCount": InternalSession._current_connections,
+            "CumulatedSessionCount": InternalSession._counter - self.first_session,
+            "CurrentSubscriptionCount": len(self.subscriptions),
+            "CumulatedSubscriptionCount": len(self.seen_subscriptions),
+        }
+        for name, count in counts.items():
+            await self.nodes[name].write_value(count, ua.VariantType.UInt32)
 
 
 async def main(port: int) -> None:
@@ -66,6 +107,7 @@ async def main(port: int) -> None:
     heartbeat = await add("Heartbeat", 0, ua.VariantType.UInt32)
 
     async with server:
+        diagnostics = Diagnostics(server)
         log.info("Serving on opc.tcp://0.0.0.0:%d (namespace index %d)", port, ns)
         temp, beat, last_inputs = AMBIENT, 0, None
         while True:
@@ -92,6 +134,7 @@ async def main(port: int) -> None:
             await temperature.write_value(temp, ua.VariantType.Double)
             await status.write_value(state, ua.VariantType.Int32)
             await heartbeat.write_value(beat, ua.VariantType.UInt32)
+            await diagnostics.update()
 
 
 if __name__ == "__main__":
