@@ -12,10 +12,11 @@ with no security and anonymous login:
 
 When the heater is on, the temperature moves towards the setpoint (never below
 ambient); when off, it cools back to ambient. Status 3 (Fault) is never set.
+The model updates Temperature and Status 10 times a second.
 
 asyncua does not publish the server diagnostics summary, so the sim copies its
 session and subscription counts into those standard nodes (i=2277, 2278, 2285,
-2286) every second, for the IOC's opcuaServerStats.template.
+2286) at the same rate, for the IOC's opcuaServerStats.template.
 
 This is throwaway demo code for checking that the IOC can talk to an OPC UA
 server, not a model of real hardware.
@@ -36,6 +37,7 @@ from asyncua.server.internal_session import InternalSession
 AMBIENT = 20.0  # degC, starting and resting temperature
 SETPOINT = 50.0  # degC, initial setpoint
 APPROACH = 0.1  # fraction of the gap to the target closed each second
+RATE = 10  # model updates per second (Hz)
 AT_SETPOINT_BAND = 0.5  # degC, how close counts as "At setpoint"
 
 # Values of Demo.Status, matching the IOC's mbbi record
@@ -48,8 +50,8 @@ class Diagnostics:
     """Publishes session and subscription counts in the diagnostics summary.
 
     asyncua keeps these counts only in private attributes, which may change
-    between asyncua versions. Counts are sampled once a second, so a session or
-    subscription that lives for less than a second can be missed.
+    between asyncua versions. Counts are sampled at the model rate, so a session
+    or subscription that lives for less than one update can be missed.
     """
 
     def __init__(self, server: Server) -> None:
@@ -109,9 +111,12 @@ async def main(port: int) -> None:
     async with server:
         diagnostics = Diagnostics(server)
         log.info("Serving on opc.tcp://0.0.0.0:%d (namespace index %d)", port, ns)
-        temp, beat, last_inputs = AMBIENT, 0, None
+        # Same heating speed as APPROACH per second, split over RATE steps
+        step = 1 - (1 - APPROACH) ** (1 / RATE)
+        temp, tick, last_inputs = AMBIENT, 0, None
         while True:
-            await asyncio.sleep(1)
+            await asyncio.sleep(1 / RATE)
+            tick += 1
 
             # Read the values clients (the IOC) may have written
             sp = await setpoint.read_value()
@@ -122,18 +127,18 @@ async def main(port: int) -> None:
 
             # Simple heater model
             target = max(sp, AMBIENT) if on else AMBIENT
-            temp += (target - temp) * APPROACH
+            temp += (target - temp) * step
             if not on:
                 state = OFF
             elif abs(temp - sp) <= AT_SETPOINT_BAND:
                 state = AT_SETPOINT
             else:
                 state = HEATING
-            beat += 1
 
             await temperature.write_value(temp, ua.VariantType.Double)
             await status.write_value(state, ua.VariantType.Int32)
-            await heartbeat.write_value(beat, ua.VariantType.UInt32)
+            if tick % RATE == 0:  # Heartbeat stays at +1 per second
+                await heartbeat.write_value(tick // RATE, ua.VariantType.UInt32)
             await diagnostics.update()
 
 
