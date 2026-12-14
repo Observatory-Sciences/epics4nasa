@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OPC UA test setup · Architecture</title>
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #ffffff;
+      --color-ink:     #2b2b2b;
+      --color-muted:   #5b6270;
+      --color-accent:  #3b63c8;
+      --font-sans:     'Open Sans', system-ui, sans-serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+
+    .frame { max-width: 1200px; width: 100%; min-width: 0; }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-family: var(--font-sans);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 1.75rem);
+      font-weight: 400;
+      letter-spacing: -0.01em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+
+    .diagram-container { width: 100%; overflow-x: auto; }
+    svg { width: 100%; min-width: 1000px; display: block; }
+
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Architecture · EPICS OPC UA demo</p>
+    <h1>Testing an EPICS OPC UA IOC</h1>
+
+    <div class="diagram-container">
+    <svg viewBox="0 0 1000 500" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="opcua-test-architecture-title opcua-test-architecture-desc">
+      <title id="opcua-test-architecture-title">Testing an EPICS OPC UA IOC</title>
+      <desc id="opcua-test-architecture-desc">Either the Python OPC UA simulator or a Siemens PLC serves OPC UA; a GUI browser or the asyncua ua* command-line tools can check that server independently, and the EPICS IOC built on open62541 maps its nodes to records and hosts their PVs for EPICS clients such as Phoebus.</desc>
+      <defs>
+        <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+          <circle cx="1" cy="1" r="0.9" fill="rgba(43,43,43,0.10)"/>
+        </pattern>
+        <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#5b6270"/></marker>
+        <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#3b63c8"/></marker>
+        <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#1f6f5c"/></marker>
+      </defs>
+
+      <rect width="100%" height="100%" fill="#ffffff"/>
+      <rect width="100%" height="100%" fill="url(#dots)" opacity="0.55"/>
+
+      <!-- Zone: OPC UA server, one of two -->
+      <rect x="40" y="104" width="224" height="336" rx="8"
+            fill="rgba(43,43,43,0.02)" stroke="rgba(43,43,43,0.10)" stroke-width="0.8"/>
+      <rect x="64" y="108" width="176" height="12" rx="2" fill="#ffffff"/>
+      <text x="152" y="117" fill="#5f6673" font-size="7" font-family="'Geist Mono', monospace"
+            text-anchor="middle" letter-spacing="0.14em">OPC UA SERVER · ONE OF</text>
+
+      <!-- Zone: optional verification tools -->
+      <rect x="360" y="104" width="248" height="224" rx="8"
+            fill="rgba(43,43,43,0.02)" stroke="rgba(43,43,43,0.10)" stroke-width="0.8"/>
+      <rect x="412" y="108" width="144" height="12" rx="2" fill="#ffffff"/>
+      <text x="484" y="117" fill="#5f6673" font-size="7" font-family="'Geist Mono', monospace"
+            text-anchor="middle" letter-spacing="0.14em">VERIFY · OPTIONAL</text>
+
+      <!-- Arrows first (behind boxes) -->
+      <!-- Server to GUI browser (optional check) -->
+      <line x1="264" y1="168" x2="376" y2="168" stroke="#5b6270" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+      <!-- Server to ua* CLI tools (optional check) -->
+      <line x1="264" y1="272" x2="376" y2="272" stroke="#5b6270" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+      <!-- Server to IOC (primary path) -->
+      <line x1="264" y1="392" x2="376" y2="392" stroke="#3b63c8" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+      <!-- IOC to EPICS PVs -->
+      <line x1="592" y1="392" x2="704" y2="392" stroke="#1f6f5c" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+
+      <!-- Arrow labels -->
+      <rect x="288" y="148" width="52" height="12" rx="2" fill="#ffffff"/>
+      <text x="314" y="157" fill="#5b6270" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">OPC.TCP</text>
+
+      <rect x="288" y="252" width="52" height="12" rx="2" fill="#ffffff"/>
+      <text x="314" y="261" fill="#5b6270" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">OPC.TCP</text>
+
+      <rect x="288" y="372" width="52" height="12" rx="2" fill="#ffffff"/>
+      <text x="314" y="381" fill="#3b63c8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">OPC.TCP</text>
+
+      <rect x="624" y="372" width="48" height="12" rx="2" fill="#ffffff"/>
+      <text x="648" y="381" fill="#1f6f5c" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">CA / PVA</text>
+
+      <!-- "Or" divider between the two servers -->
+      <line x1="72" y1="272" x2="136" y2="272" stroke="rgba(43,43,43,0.20)" stroke-width="0.8"/>
+      <line x1="168" y1="272" x2="232" y2="272" stroke="rgba(43,43,43,0.20)" stroke-width="0.8"/>
+      <text x="152" y="275" fill="#5f6673" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.14em">OR</text>
+
+      <!-- Node: Python simulator (software) -->
+      <rect x="56" y="176" width="192" height="64" rx="6" fill="#ffffff"/>
+      <rect x="56" y="176" width="192" height="64" rx="6" fill="#ffffff" stroke="#2b2b2b" stroke-width="1"/>
+      <rect x="64" y="184" width="28" height="12" rx="2" fill="transparent" stroke="rgba(43,43,43,0.40)" stroke-width="0.8"/>
+      <text x="78" y="193" fill="#2b2b2b" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">SIM</text>
+      <text x="152" y="212" fill="#2b2b2b" font-size="12" font-weight="600" font-family="'Open Sans', sans-serif" text-anchor="middle">Python simulator</text>
+      <text x="152" y="228" fill="#5b6270" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">asyncua · opcua-sim.py</text>
+
+      <!-- Node: Siemens PLC (hardware) -->
+      <rect x="56" y="304" width="192" height="64" rx="6" fill="#ffffff"/>
+      <rect x="56" y="304" width="192" height="64" rx="6" fill="rgba(43,43,43,0.03)" stroke="rgba(43,43,43,0.30)" stroke-width="1"/>
+      <rect x="64" y="312" width="28" height="12" rx="2" fill="transparent" stroke="rgba(43,43,43,0.22)" stroke-width="0.8"/>
+      <text x="78" y="321" fill="#5f6673" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">PLC</text>
+      <text x="152" y="340" fill="#2b2b2b" font-size="12" font-weight="600" font-family="'Open Sans', sans-serif" text-anchor="middle">Siemens PLC</text>
+      <text x="152" y="356" fill="#5b6270" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">S7-1500 · built-in server</text>
+
+      <!-- Node: GUI browser (engineer's tool) -->
+      <rect x="376" y="136" width="216" height="64" rx="6" fill="#ffffff"/>
+      <rect x="376" y="136" width="216" height="64" rx="6" fill="rgba(91,98,112,0.10)" stroke="#5f6673" stroke-width="1"/>
+      <rect x="384" y="144" width="28" height="12" rx="2" fill="transparent" stroke="rgba(95,102,115,0.40)" stroke-width="0.8"/>
+      <text x="398" y="153" fill="#5f6673" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">GUI</text>
+      <text x="484" y="172" fill="#2b2b2b" font-size="12" font-weight="600" font-family="'Open Sans', sans-serif" text-anchor="middle">GUI browser</text>
+      <text x="484" y="188" fill="#5b6270" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">UaExpert · Prosys Browser</text>
+
+      <!-- Node: ua* CLI tools (engineer's tool) -->
+      <rect x="376" y="232" width="216" height="80" rx="6" fill="#ffffff"/>
+      <rect x="376" y="232" width="216" height="80" rx="6" fill="rgba(91,98,112,0.10)" stroke="#5f6673" stroke-width="1"/>
+      <rect x="384" y="240" width="28" height="12" rx="2" fill="transparent" stroke="rgba(95,102,115,0.40)" stroke-width="0.8"/>
+      <text x="398" y="249" fill="#5f6673" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">CLI</text>
+      <text x="484" y="270" fill="#2b2b2b" font-size="12" font-weight="600" font-family="'Open Sans', sans-serif" text-anchor="middle">ua* command-line tools</text>
+      <text x="484" y="286" fill="#5b6270" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">uadiscover · uabrowse · uaread</text>
+      <text x="484" y="300" fill="#5b6270" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">uasubscribe · uawrite</text>
+
+      <!-- Node: EPICS IOC (focal), hosts the records and PVs -->
+      <rect x="376" y="352" width="216" height="80" rx="6" fill="#ffffff"/>
+      <rect x="376" y="352" width="216" height="80" rx="6" fill="rgba(90,128,223,0.10)" stroke="#3b63c8" stroke-width="1.2"/>
+      <rect x="384" y="360" width="28" height="12" rx="2" fill="transparent" stroke="rgba(59,99,200,0.50)" stroke-width="0.8"/>
+      <text x="398" y="369" fill="#3b63c8" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">IOC</text>
+      <text x="484" y="390" fill="#2b2b2b" font-size="12" font-weight="600" font-family="'Open Sans', sans-serif" text-anchor="middle">EPICS IOC</text>
+      <text x="484" y="406" fill="#5b6270" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">opcua module · open62541</text>
+      <text x="484" y="420" fill="#5b6270" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">hosts the records and PVs</text>
+
+      <!-- Node: EPICS clients -->
+      <rect x="704" y="360" width="200" height="64" rx="6" fill="#ffffff"/>
+      <rect x="704" y="360" width="200" height="64" rx="6" fill="#ffffff" stroke="#2b2b2b" stroke-width="1"/>
+      <rect x="712" y="368" width="44" height="12" rx="2" fill="transparent" stroke="rgba(43,43,43,0.40)" stroke-width="0.8"/>
+      <text x="734" y="377" fill="#2b2b2b" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">CLIENT</text>
+      <text x="804" y="396" fill="#2b2b2b" font-size="12" font-weight="600" font-family="'Open Sans', sans-serif" text-anchor="middle">EPICS clients</text>
+      <text x="804" y="412" fill="#5b6270" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Phoebus · caget · archiver</text>
+
+      <!-- Callout (top-right margin) -->
+      <text x="960" y="156" fill="#2b2b2b" font-size="14" font-style="italic" font-family="'Open Sans', sans-serif" text-anchor="end">These tools are OPC UA clients, like the IOC.</text>
+      <text x="960" y="176" fill="#2b2b2b" font-size="14" font-style="italic" font-family="'Open Sans', sans-serif" text-anchor="end">Check the server with them first:</text>
+      <text x="960" y="196" fill="#2b2b2b" font-size="14" font-style="italic" font-family="'Open Sans', sans-serif" text-anchor="end">if they can read a node</text>
+      <text x="960" y="216" fill="#2b2b2b" font-size="14" font-style="italic" font-family="'Open Sans', sans-serif" text-anchor="end">and the IOC can't, look at the IOC.</text>
+      <path d="M 728 228 Q 672 236 612 232" fill="none" stroke="rgba(43,43,43,0.40)" stroke-width="1" stroke-dasharray="4,3"/>
+      <circle cx="610" cy="232" r="2" fill="#2b2b2b"/>
+
+      <!-- Legend strip -->
+      <line x1="40" y1="456" x2="960" y2="456" stroke="rgba(43,43,43,0.10)" stroke-width="0.8"/>
+      <text x="40" y="472" fill="#5b6270" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em">LEGEND</text>
+
+      <rect x="40" y="480" width="14" height="10" rx="2" fill="rgba(90,128,223,0.10)" stroke="#3b63c8" stroke-width="1"/>
+      <text x="60" y="488" fill="#5b6270" font-size="8.5" font-family="'Open Sans', sans-serif">Focal: the IOC</text>
+
+      <rect x="148" y="480" width="14" height="10" rx="2" fill="#ffffff" stroke="#2b2b2b" stroke-width="1"/>
+      <text x="168" y="488" fill="#5b6270" font-size="8.5" font-family="'Open Sans', sans-serif">Software</text>
+
+      <rect x="232" y="480" width="14" height="10" rx="2" fill="rgba(43,43,43,0.03)" stroke="rgba(43,43,43,0.30)" stroke-width="1"/>
+      <text x="252" y="488" fill="#5b6270" font-size="8.5" font-family="'Open Sans', sans-serif">Hardware</text>
+
+      <rect x="320" y="480" width="14" height="10" rx="2" fill="rgba(91,98,112,0.10)" stroke="#5f6673" stroke-width="1"/>
+      <text x="340" y="488" fill="#5b6270" font-size="8.5" font-family="'Open Sans', sans-serif">Engineer's tool</text>
+
+      <line x1="440" y1="485" x2="468" y2="485" stroke="#3b63c8" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+      <text x="476" y="488" fill="#5b6270" font-size="8.5" font-family="'Open Sans', sans-serif">OPC UA data to the IOC</text>
+
+      <line x1="592" y1="485" x2="620" y2="485" stroke="#5b6270" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+      <text x="628" y="488" fill="#5b6270" font-size="8.5" font-family="'Open Sans', sans-serif">Optional OPC UA check</text>
+
+      <line x1="740" y1="485" x2="768" y2="485" stroke="#1f6f5c" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+      <text x="776" y="488" fill="#5b6270" font-size="8.5" font-family="'Open Sans', sans-serif">Channel Access / PV Access</text>
+    </svg>
+    </div>
+  </div>
+</body>
+</html>
