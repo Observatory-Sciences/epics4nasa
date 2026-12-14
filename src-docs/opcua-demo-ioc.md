@@ -5,6 +5,7 @@ Dec 11, 2026 · @Ulrik Pedersen
 | Revision | Date | Description |
 | --- | --- | --- |
 | 0.1 | 11 December 2026 | Initial tutorial for discussion |
+| 0.2 | 14 December 2026 | Review changes: Relevant tools section in Appendix B, TSE values listed, wording fixes |
 
 ## Introduction
 
@@ -28,7 +29,7 @@ The IOC is an OPC UA client: it opens a connection to the server and maps each O
 | Server | The OPC UA server, in a PLC or the simulation. It listens on TCP port 4840 by default, at a URL such as `opc.tcp://localhost:4840` |
 | Node | A variable on the server, such as a temperature. The opcua documentation also calls it an item |
 | NodeId | The node's address: a namespace index and an identifier, for example `ns=2;s=Demo.Temperature` (string) or `ns=2;i=1001` (number) |
-| Namespace | A numbered group of nodes. Namespace 0 holds the standard nodes every server has; a server's own variables are in 1 or higher |
+| Namespace | A numbered group of nodes. Namespace Index 0 holds the standard nodes every server has; a server's own variables are in 1 or higher |
 | Session | A named connection from the IOC to one server, created in the startup script with `opcuaSession`. One IOC can have several |
 | Subscription | A named request, within a session, for the server to send value changes at a set publishing interval. Created with `opcuaSubscription` |
 
@@ -41,9 +42,9 @@ How records use them:
 
 Module documentation: [OPC UA Terms and Concepts](https://epics-modules.github.io/opcua/explanation/opcua_concepts.html#opc-ua-terms-and-concepts) · [The OPC UA Device Support](https://epics-modules.github.io/opcua/explanation/opcua_concepts.html#the-opc-ua-device-support)
 
-## The demo process and its OPC UA nodes
+## The Example Demo process and its OPC UA nodes
 
-The demo is a heater with a temperature, a setpoint, an on/off command, a state and a heartbeat counter: five OPC UA nodes in namespace 2, each served by one PV. The OPC UA server, whether the simulation or a PLC programmed for the demo, must provide these nodes with these names and data types.
+The demo example (which we can run up step-by-step in Appendix B) is a heater with a temperature, a setpoint, an on/off command, a state and a heartbeat counter: five OPC UA nodes in namespace 2, each served by one PV. The OPC UA server, whether the simulation or a PLC programmed for the demo, must provide these nodes with these names and data types.
 
 | PV | Record type | NodeId | OPC UA data type | Access | Meaning |
 | --- | --- | --- | --- | --- | --- |
@@ -102,7 +103,7 @@ record(ao, "$(P)Setpoint") {
 | `DTYP "OPCUA"` | Uses the opcua device support |
 | `INP` / `OUT` | The link: `@$(SUBS)` is the subscription, filled in by a macro when the database is loaded, followed by the NodeId |
 | `SCAN "I/O Intr"` | Processes the input record each time the subscription delivers a new value |
-| `TSE "-2"` | Takes the record's timestamp from the OPC UA value (the server's time) rather than from the IOC |
+| `TSE "-2"` | Takes the record's timestamp from the OPC UA value (the server's time) rather than from the IOC. Other values:<br>• 0 (the default): the IOC's current time<br>• -1: the best time source of the IOC's time stamp driver<br>• 1 to 255: the time of that numbered generalTime event |
 | `DRVL`, `DRVH` | Limits what can be written: a `caput` outside 0 to 80 is clipped before it reaches the server |
 
 Link options used most often (all from the module's cheat sheet):
@@ -118,7 +119,7 @@ Link options used most often (all from the module's cheat sheet):
 
 With `bini=read` (the default), `DEMO:Setpoint` and `DEMO:HeaterOn` start with the server's current values, so restarting the IOC never changes the process.
 
-Module documentation: [General INP/OUT Link Field Format](https://epics-modules.github.io/opcua/how-to/record_configuration_scalar.html#general-inp-out-link-field-format) · [Available Options](https://epics-modules.github.io/opcua/how-to/record_configuration_scalar.html#available-options) · [Input Records with Monitor](https://epics-modules.github.io/opcua/how-to/record_configuration_scalar.html#example-input-records-with-monitor) · [Output Records with Monitor](https://epics-modules.github.io/opcua/how-to/record_configuration_scalar.html#example-output-records-with-monitor-bidirectional-mode)
+Module documentation: [General INP/OUT Link Field Format](https://epics-modules.github.io/opcua/how-to/record_configuration_scalar.html#general-inp-out-link-field-format) · [Available Options](https://epics-modules.github.io/opcua/how-to/record_configuration_scalar.html#available-options) · [Input Records with Monitor](https://epics-modules.github.io/opcua/how-to/record_configuration_scalar.html#example-input-records-with-monitor) · [Output Records with Monitor](https://epics-modules.github.io/opcua/how-to/record_configuration_scalar.html#example-output-records-with-monitor-bidirectional-mode) · EPICS base: [TSE field](https://docs.epics-controls.org/projects/base/en/latest/dbCommonRecord.html#miscellaneous-fields)
 
 ## The startup script
 
@@ -685,6 +686,29 @@ Each attempt prints a few lines ending `OPC UA session OPC1: connect service fai
 Module documentation: [Start your IOC](https://epics-modules.github.io/opcua/tutorials/run_verify_ioc.html#start-your-ioc), which explains why to stop the IOC with exit or Ctrl-D rather than killing it
 
 ## Appendix B: Checks that need an OPC UA server
+
+### Relevant tools
+
+The IOC is one OPC UA client among several. When the IOC and the server do not talk, a second, independent OPC UA client shows which side the fault is on. The diagram shows the tools used in this tutorial and how they connect.
+
+![Test setup: an OPC UA server (the Python simulator or a Siemens PLC configured in TIA Portal), the optional GUI and command-line OPC UA clients, the EPICS IOC, and the EPICS clients](images/opcua-test-architecture.png)
+
+| Tool | What it is |
+| --- | --- |
+| [OPC UA server simulation](https://github.com/Observatory-Sciences/epics4nasa/tree/main/opcua-sim) | `opcua-sim.py`, a small Python OPC UA server built on asyncua. It serves the five demo nodes and stands in for the PLC. |
+| [Siemens S7-1500 PLC](https://epics-modules.github.io/opcua/how-to/plc_configuration.html#configuring-the-opc-ua-server-on-a-siemens-s7-1500-series-plc) (example model) | The PLC's built-in OPC UA server, which the real IOC connects to. |
+| [Siemens TIA Portal](https://www.siemens.com/tia-portal) | Siemens' engineering software. It programs the PLC and turns on and configures its OPC UA server, over Siemens' own link (S7comm-plus). |
+| [UaExpert](https://www.unified-automation.com/products/development-tools/uaexpert.html) | A free graphical OPC UA client from Unified Automation (Windows, Linux): browse the server, read, write and watch nodes. |
+| [Prosys OPC UA Browser](https://prosysopc.com/products/opc-ua-browser/) | A free graphical OPC UA client from Prosys, an alternative to UaExpert. |
+| [asyncua ua* tools](https://github.com/FreeOpcUa/opcua-asyncio) | Command-line OPC UA clients installed with the asyncua Python package: `uadiscover`, `uabrowse`, `uaread`, `uasubscribe`, `uawrite`. They work over ssh, with no desktop. |
+| [EPICS opcua module](https://github.com/epics-modules/opcua) | The IOC's OPC UA device support, built on the [open62541](https://www.open62541.org/) library. |
+
+To find where a fault is, test each link in the chain from the IOC host, so the test takes the same network path as the IOC:
+
+1. Read the node with an external client (`uaread` or UaExpert). If it reads, the server, the PLC and the network are fine: look at the IOC (server URL, NodeId, `sec-mode`, `opcuaShow`).
+2. If the external client cannot connect either, the fault is on the server side: the simulation or the PLC's OPC UA server is not running, the URL or port 4840 is wrong, or a firewall blocks it. On the PLC, check the server settings in TIA Portal.
+3. If it connects but the node is missing, the NodeId is wrong or the PLC does not publish that variable.
+4. If `opcuaShow` shows the IOC connected but an EPICS client sees nothing, the fault is between the IOC and its clients (Channel Access or PV Access), not OPC UA.
 
 ### Run the OPC UA server simulation
 
