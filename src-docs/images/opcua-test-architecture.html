@@ -64,15 +64,16 @@
     <h1>Testing an EPICS OPC UA IOC</h1>
 
     <div class="diagram-container">
-    <svg viewBox="0 0 1000 500" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="opcua-test-architecture-title opcua-test-architecture-desc">
+    <svg viewBox="0 0 1000 608" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="opcua-test-architecture-title opcua-test-architecture-desc">
       <title id="opcua-test-architecture-title">Testing an EPICS OPC UA IOC</title>
-      <desc id="opcua-test-architecture-desc">Either the Python OPC UA simulator or a Siemens PLC serves OPC UA; a GUI browser or the asyncua ua* command-line tools can check that server independently, and the EPICS IOC built on open62541 maps its nodes to records and hosts their PVs for EPICS clients such as Phoebus.</desc>
+      <desc id="opcua-test-architecture-desc">Either the Python OPC UA simulator or a Siemens PLC serves OPC UA, the PLC being programmed from its own IDE over a proprietary protocol; a GUI browser or the asyncua ua* command-line tools can check that server independently, and the EPICS IOC built on open62541 maps its nodes to records and hosts their PVs for EPICS clients such as Phoebus.</desc>
       <defs>
         <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
           <circle cx="1" cy="1" r="0.9" fill="rgba(43,43,43,0.10)"/>
         </pattern>
         <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#5b6270"/></marker>
         <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#3b63c8"/></marker>
+        <marker id="arrow-ink" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2b2b2b"/></marker>
         <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#1f6f5c"/></marker>
       </defs>
 
@@ -100,10 +101,16 @@
       <line x1="264" y1="272" x2="376" y2="272" stroke="#5b6270" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
       <!-- Server to IOC (primary path) -->
       <line x1="264" y1="392" x2="376" y2="392" stroke="#3b63c8" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+      <!-- PLC IDE to PLC (proprietary engineering protocol) -->
+      <line x1="152" y1="472" x2="152" y2="368" stroke="#2b2b2b" stroke-width="1.2" marker-end="url(#arrow-ink)"/>
+
       <!-- IOC to EPICS PVs -->
       <line x1="592" y1="392" x2="704" y2="392" stroke="#1f6f5c" stroke-width="1.2" marker-end="url(#arrow-link)"/>
 
       <!-- Arrow labels -->
+      <rect x="160" y="448" width="64" height="12" rx="2" fill="#ffffff"/>
+      <text x="192" y="457" fill="#2b2b2b" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">S7COMM-PLUS</text>
+
       <rect x="288" y="148" width="52" height="12" rx="2" fill="#ffffff"/>
       <text x="314" y="157" fill="#5b6270" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">OPC.TCP</text>
 
@@ -171,6 +178,14 @@
       <text x="804" y="396" fill="#2b2b2b" font-size="12" font-weight="600" font-family="'Open Sans', sans-serif" text-anchor="middle">EPICS clients</text>
       <text x="804" y="412" fill="#5b6270" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Phoebus · caget · archiver</text>
 
+      <!-- Node: PLC IDE (engineer's tool) -->
+      <rect x="56" y="472" width="192" height="64" rx="6" fill="#ffffff"/>
+      <rect x="56" y="472" width="192" height="64" rx="6" fill="rgba(91,98,112,0.10)" stroke="#5f6673" stroke-width="1"/>
+      <rect x="64" y="480" width="28" height="12" rx="2" fill="transparent" stroke="rgba(95,102,115,0.40)" stroke-width="0.8"/>
+      <text x="78" y="489" fill="#5f6673" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">IDE</text>
+      <text x="152" y="508" fill="#2b2b2b" font-size="12" font-weight="600" font-family="'Open Sans', sans-serif" text-anchor="middle">PLC IDE</text>
+      <text x="152" y="524" fill="#5b6270" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Siemens TIA Portal</text>
+
       <!-- Callout (top-right margin) -->
       <text x="960" y="156" fill="#2b2b2b" font-size="14" font-style="italic" font-family="'Open Sans', sans-serif" text-anchor="end">These tools are OPC UA clients, like the IOC.</text>
       <text x="960" y="176" fill="#2b2b2b" font-size="14" font-style="italic" font-family="'Open Sans', sans-serif" text-anchor="end">Check the server with them first:</text>
@@ -180,29 +195,25 @@
       <circle cx="610" cy="232" r="2" fill="#2b2b2b"/>
 
       <!-- Legend strip -->
-      <line x1="40" y1="456" x2="960" y2="456" stroke="rgba(43,43,43,0.10)" stroke-width="0.8"/>
-      <text x="40" y="472" fill="#5b6270" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em">LEGEND</text>
+      <line x1="40" y1="560" x2="960" y2="560" stroke="rgba(43,43,43,0.10)" stroke-width="0.8"/>
+      <text x="40" y="576" fill="#5b6270" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em">LEGEND</text>
 
-      <rect x="40" y="480" width="14" height="10" rx="2" fill="rgba(90,128,223,0.10)" stroke="#3b63c8" stroke-width="1"/>
-      <text x="60" y="488" fill="#5b6270" font-size="8.5" font-family="'Open Sans', sans-serif">Focal: the IOC</text>
-
-      <rect x="148" y="480" width="14" height="10" rx="2" fill="#ffffff" stroke="#2b2b2b" stroke-width="1"/>
-      <text x="168" y="488" fill="#5b6270" font-size="8.5" font-family="'Open Sans', sans-serif">Software</text>
-
-      <rect x="232" y="480" width="14" height="10" rx="2" fill="rgba(43,43,43,0.03)" stroke="rgba(43,43,43,0.30)" stroke-width="1"/>
-      <text x="252" y="488" fill="#5b6270" font-size="8.5" font-family="'Open Sans', sans-serif">Hardware</text>
-
-      <rect x="320" y="480" width="14" height="10" rx="2" fill="rgba(91,98,112,0.10)" stroke="#5f6673" stroke-width="1"/>
-      <text x="340" y="488" fill="#5b6270" font-size="8.5" font-family="'Open Sans', sans-serif">Engineer's tool</text>
-
-      <line x1="440" y1="485" x2="468" y2="485" stroke="#3b63c8" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
-      <text x="476" y="488" fill="#5b6270" font-size="8.5" font-family="'Open Sans', sans-serif">OPC UA data to the IOC</text>
-
-      <line x1="592" y1="485" x2="620" y2="485" stroke="#5b6270" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
-      <text x="628" y="488" fill="#5b6270" font-size="8.5" font-family="'Open Sans', sans-serif">Optional OPC UA check</text>
-
-      <line x1="740" y1="485" x2="768" y2="485" stroke="#1f6f5c" stroke-width="1.2" marker-end="url(#arrow-link)"/>
-      <text x="776" y="488" fill="#5b6270" font-size="8.5" font-family="'Open Sans', sans-serif">Channel Access / PV Access</text>
+      <rect x="40" y="584" width="14" height="10" rx="2" fill="rgba(90,128,223,0.10)" stroke="#3b63c8" stroke-width="1"/>
+      <text x="60" y="592" fill="#5b6270" font-size="8.5" font-family="'Open Sans', sans-serif">Focal: the IOC</text>
+      <rect x="148" y="584" width="14" height="10" rx="2" fill="#ffffff" stroke="#2b2b2b" stroke-width="1"/>
+      <text x="168" y="592" fill="#5b6270" font-size="8.5" font-family="'Open Sans', sans-serif">Software</text>
+      <rect x="228" y="584" width="14" height="10" rx="2" fill="rgba(43,43,43,0.03)" stroke="rgba(43,43,43,0.30)" stroke-width="1"/>
+      <text x="248" y="592" fill="#5b6270" font-size="8.5" font-family="'Open Sans', sans-serif">Hardware</text>
+      <rect x="312" y="584" width="14" height="10" rx="2" fill="rgba(91,98,112,0.10)" stroke="#5f6673" stroke-width="1"/>
+      <text x="332" y="592" fill="#5b6270" font-size="8.5" font-family="'Open Sans', sans-serif">Engineer's tool</text>
+      <line x1="424" y1="589" x2="452" y2="589" stroke="#3b63c8" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+      <text x="460" y="592" fill="#5b6270" font-size="8.5" font-family="'Open Sans', sans-serif">OPC UA data</text>
+      <line x1="540" y1="589" x2="568" y2="589" stroke="#5b6270" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+      <text x="576" y="592" fill="#5b6270" font-size="8.5" font-family="'Open Sans', sans-serif">Optional OPC UA check</text>
+      <line x1="700" y1="589" x2="728" y2="589" stroke="#1f6f5c" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+      <text x="736" y="592" fill="#5b6270" font-size="8.5" font-family="'Open Sans', sans-serif">CA / PVA</text>
+      <line x1="800" y1="589" x2="828" y2="589" stroke="#2b2b2b" stroke-width="1.2" marker-end="url(#arrow-ink)"/>
+      <text x="836" y="592" fill="#5b6270" font-size="8.5" font-family="'Open Sans', sans-serif">Proprietary PLC link</text>
     </svg>
     </div>
   </div>
