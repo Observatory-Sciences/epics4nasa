@@ -4,8 +4,9 @@ Dec 18, 2026 · @Ulrik Pedersen
 
 | Revision | Date | Description |
 | --- | --- | --- |
-| 0.1 | 18 December 2026 | DRAFT state, still testing. Do not run instructions yet!<br>Initial draft for discussion. Commands not yet tested |
+| 0.1 | 18 December 2026 | Initial draft for discussion. Commands not yet tested |
 | 0.2 | 18 December 2026 | One Tomcat per web app, as the archiver documentation recommends. Bootstrap scripts for the Tomcat instances and the configuration database. |
+| 0.3 | 18 December 2026 | Retested from scratch on the test workstation. Checksum check for the download, notes on harmless warnings, corrected checks and references. mgmt closes its database connections when it stops, and the database script no longer writes the password into a comment. |
 
 ## Introduction
 
@@ -21,7 +22,7 @@ In scope:
 
 - One archiver appliance on one host: Java, Tomcat, the MariaDB configuration database, the four archiver web apps and their configuration.
 - The systemd units that start the archiver at boot as `epics`, and the commands to operate it.
-- Adding PVs to the archive and reading their history back, with the web pages, `curl` and Phoebus.
+- Adding PVs to the archive with the web pages and `curl`, and plotting their history in Phoebus.
 
 Out of scope:
 
@@ -218,7 +219,7 @@ Start with the log: `journalctl -u 'archappl@*' -b`, or `journalctl -u archappl@
 | A stop or restart takes two minutes, and the log shows `HazelcastInstanceNotActiveException` or `OperationTimeoutException` | mgmt stopped before the other web apps: a drop-in file is missing, or mgmt was stopped alone by some other means | `ls /etc/systemd/system/archappl@*.service.d`, and stop the archiver through `archappl.target` |
 | `curl` to port 17665 fails, or returns HTTP error 500, for about 40 seconds after a start | The archiver is still starting | Wait for `All components in this appliance have started up` in the log |
 | A PV stays in `Initial sampling` | The archiver cannot connect to the PV | `caget` the PV on the archiver host. The archiver searches the same way, with the EPICS settings in its unit file |
-| `getData` returns no samples | The time range is not in UTC, or the PV is not archived yet | Appendix B, Steps 3 and 5 |
+| The Data Browser shows no archived data | The archiver’s URLs are missing from Phoebus’s `settings.ini`, or the PV is not archived yet | Appendix B, Steps 3 and 7 |
 | The disk fills up | The long-term store keeps all data | `du -sh /var/lib/archappl/*` |
 | The log shows `Read-only file system` | The archiver tried to write outside `/var/lib/archappl` and `/var/cache/archappl`, which the unit’s sandbox (`ProtectSystem=strict`) does not allow | The path in the message. Report it before loosening the sandbox |
 | An array PV (a waveform) never connects or stores no samples, while short PVs work | The array is larger than Channel Access accepts by default, 16384 bytes (about 2000 numbers) | Add `Environment=EPICS_CA_MAX_ARRAY_BYTES=<bytes>` to the unit file, at least the IOC’s own value, then `sudo systemctl daemon-reload` and restart |
@@ -257,6 +258,8 @@ java -version
 
 `java -version` should print `openjdk version "21.0.`.
 
+Only `java` goes back to 21. The other Java tools, such as `jar` and `keytool`, stay on Java 25; nothing on the host needs them at 21.
+
 ### Step 2: Download the archiver
 
 Download the release archive, about 774 MB, into `~/downloads/archappl-2.5.0`:
@@ -267,7 +270,13 @@ cd ~/downloads/archappl-2.5.0
 curl -L -O https://github.com/archiver-appliance/epicsarchiverap/releases/download/2.5.0/archappl_v2.5.0.tar.gz
 ```
 
-Check that the download is complete and unchanged. Unpack the archive here; it unpacks into the current directory:
+Check that the download is complete and unchanged:
+
+```text
+sha256sum archappl_v2.5.0.tar.gz
+```
+
+`sha256sum` should print `32454b95bf7073ac385849c7f0f090ba04e9a1cf9d1c756dd150cb298b23ac76`, the checksum that the release page on GitHub shows for the file. Unpack the archive here; it unpacks into the current directory:
 
 ```text
 tar -xzf archappl_v2.5.0.tar.gz
@@ -377,6 +386,8 @@ systemctl list-units 'archappl*'
 
 `systemd-analyze` should print nothing. `systemctl list-units` should show `archappl.target` and the four services `archappl@engine`, `archappl@etl`, `archappl@mgmt` and `archappl@retrieval`, all `active`.
 
+If a service still shows `activating`, or `inactive` with a `start` job, run `systemctl list-units 'archappl*'` again after a few seconds: systemd starts mgmt first, then the other three.
+
 ### Step 6: Check that the archiver is running
 
 Follow the log while the archiver starts:
@@ -416,7 +427,7 @@ From another host on the LAN, use this host’s name in place of `localhost`. Th
 
 ## Appendix B: Verification with the demo IOC
 
-These checks archive the five PVs of the OPC UA demo IOC, read their history back three ways, and check that archiving survives a restart. They need the archiver running (Appendix A) and the demo IOC running with its OPC UA server simulation or PLC, as in the OPC UA Demo IOC tutorial. Run them as an engineer on the archiver host.
+These checks archive the five PVs of the OPC UA demo IOC, plot their history in Phoebus, and check that archiving survives a restart. They need the archiver running (Appendix A) and the demo IOC running with its OPC UA server simulation or PLC, as in the OPC UA Demo IOC tutorial. Run them as an engineer on the archiver host.
 
 | PV | Updates | What the archive should show |
 | --- | --- | --- |
@@ -488,7 +499,7 @@ sudo systemctl restart archappl.target
 journalctl -u 'archappl@*' -f
 ```
 
-The log should show engine, etl and retrieval stopping first and mgmt last, all within about a second, then the four starting again. On the stop, mgmt logs one harmless `SEVERE` line, `The web application [mgmt] created a ThreadLocal ...`: Tomcat checking for memory leaks as it unloads the web app.
+The log should show engine, etl and retrieval stopping first and mgmt last, all within about a second, then the four starting again. On the stop, mgmt logs one or more harmless `SEVERE` lines, `The web application [mgmt] created a ThreadLocal ...`: Tomcat checking for memory leaks as it unloads the web app.
 
 Wait for `All components in this appliance have started up`, stop following the log with Ctrl+C, and check the status again as in Step 3. All five PVs should be `Being archived` again at once, with no new `Initial sampling`: the archiver read their settings back from MariaDB. Plotted in Phoebus (Step 7), `DEMO:Heartbeat` should show the samples up to the moment of the restart, then a gap of about the 40 seconds the archiver took to start. On the stop, the engine wrote the samples it still held, and ETL moved the short-term store into the medium-term store: `ls /var/lib/archappl/mts` now shows a folder `DEMO`.
 
@@ -509,6 +520,8 @@ org.csstudio.trends.databrowser3/archives=pbraw://localhost:17668/retrieval|Arch
 3. Check that the time axis shows the last hour, the Data Browser’s default; zoom out if the heater was switched on earlier.
 
 The plot should show the temperature from before Phoebus was started, read from the archive, joined to the live values.
+
+While you type the PV name, the Phoebus log shows warnings from `ChannelFinderClientImpl` with a `java.net.ConnectException`. Phoebus looks PV names up in a ChannelFinder service, which this site does not run. The warnings are harmless (Phoebus Installation and First Screen).
 
 ## Sources
 
