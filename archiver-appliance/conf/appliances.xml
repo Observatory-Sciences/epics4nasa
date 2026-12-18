@@ -1,0 +1,19 @@
+<!--
+  The appliances in this archiver cluster: one, appliance0, on this host.
+  Each web app runs in its own Tomcat, on ports 17665 (mgmt) to 17668
+  (retrieval), as in the archiver's Install Guide.
+  Replace ARCHIVER_HOST with this host's name, as clients on the network
+  reach it (hostname -f). data_retrieval_url is the address that clients such
+  as the Phoebus Data Browser and the mgmt web pages use to fetch data.
+-->
+<appliances>
+  <appliance>
+    <identity>appliance0</identity>
+    <cluster_inetport>localhost:16670</cluster_inetport>
+    <mgmt_url>http://localhost:17665/mgmt/bpl</mgmt_url>
+    <engine_url>http://localhost:17666/engine/bpl</engine_url>
+    <etl_url>http://localhost:17667/etl/bpl</etl_url>
+    <retrieval_url>http://localhost:17668/retrieval/bpl</retrieval_url>
+    <data_retrieval_url>http://ARCHIVER_HOST:17668/retrieval</data_retrieval_url>
+  </appliance>
+</appliances>

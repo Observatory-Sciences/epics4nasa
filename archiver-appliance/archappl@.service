@@ -1,0 +1,103 @@
+# systemd template unit for the EPICS Archiver Appliance: one Tomcat 10.1
+# JVM per archiver web app, as the epics service account. The instance name
+# (after the @) is the web app: archappl@mgmt, archappl@engine, archappl@etl
+# and archappl@retrieval. archappl.target starts and stops all four together.
+# Install with:
+#   sudo cp -r archappl@.service archappl@*.service.d archappl.target \
+#       /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now archappl.target
+# Logs: journalctl -u 'archappl@*'
+
+[Unit]
+Description=EPICS Archiver Appliance, %i web app
+Documentation=https://epicsarchiver.readthedocs.io/
+# Stopping or restarting archappl.target stops or restarts this web app too.
+# After: the target stops only once this web app has stopped, so
+# "systemctl stop archappl.target" waits until all four have stopped.
+PartOf=archappl.target
+After=archappl.target
+# mgmt runs the cluster member that the other three web apps connect to, so
+# they must start after mgmt and stop before it. The drop-in file
+# archappl@<web app>.service.d/after-mgmt.conf of engine, etl and retrieval
+# says so (a line here would also apply to mgmt itself).
+# The PV configuration lives in MariaDB, so start after it. Wants, not
+# Requires: a MariaDB restart, such as a security update, must not restart
+# the archiver. Its connection pool reconnects by itself.
+Wants=mariadb.service
+After=mariadb.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=epics
+Group=epics
+# The archiver never needs to gain privileges (setuid programs and the like).
+NoNewPrivileges=true
+# Start in this web app's scratch space, not in /, which epics cannot write
+# to: anything written to a relative path, such as a Jython cache, lands here.
+WorkingDirectory=/var/cache/archappl/%i
+# Keep every log line: journald drops lines beyond 10000 per 30 s by default,
+# which a debug-level log can exceed.
+LogRateLimitIntervalSec=0
+# Sandbox: the whole file system is read-only for the archiver except its
+# StateDirectory and CacheDirectory below; no home directories, a private /tmp
+# and no hardware devices. A "Read-only file system" error in the log means the
+# archiver tried to write somewhere else.
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+
+# Java 25 (Ubuntu package openjdk-25-jdk-headless) and Tomcat 10.1 (Ubuntu
+# package tomcat10-common). The archiver project documents Tomcat 11; 10.1 has
+# the same Jakarta Servlet API that the archiver uses.
+Environment=JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64
+Environment=CATALINA_HOME=/usr/share/tomcat10
+# Each web app has its own Tomcat instance directory, with its own port.
+Environment=CATALINA_BASE=/opt/epics/extensions/archappl/%i
+# Java memory: starts with 256 MB, grows to at most 1 GB. To give one web app
+# more, such as the engine when many PVs are archived, override JAVA_OPTS for
+# it alone with: sudo systemctl edit archappl@engine
+# -XX:+ExitOnOutOfMemoryError: a JVM out of memory exits, and systemd restarts it.
+Environment="JAVA_OPTS=-XX:+UseG1GC -Xms256M -Xmx1G -XX:+ExitOnOutOfMemoryError -ea"
+# catalina.sh sets umask 0027 unless UMASK is set, which would leave the
+# archived data unreadable to engineers. 0022: readable by all, writable by epics.
+Environment=UMASK=0022
+# Tomcat's own log settings, shared by all four instances.
+Environment=LOGGING_CONFIG=-Djava.util.logging.config.file=/opt/epics/extensions/archappl/conf/logging.properties
+# Each web app has its own built-in log4j2.xml; the first option makes it use
+# conf/log4j2.xml. The second stops Hazelcast, the library the web apps use to
+# talk to each other, from reporting usage to its vendor over the internet.
+Environment="CATALINA_OPTS=-Dlog4j2.configurationFile=/opt/epics/extensions/archappl/conf/log4j2.xml -Dhazelcast.phone.home.enabled=false"
+
+# Archiver Appliance configuration, the same for all four web apps.
+Environment=ARCHAPPL_APPLIANCES=/opt/epics/extensions/archappl/conf/appliances.xml
+Environment=ARCHAPPL_MYIDENTITY=appliance0
+Environment=ARCHAPPL_POLICIES=/opt/epics/extensions/archappl/conf/policies.py
+Environment=ARCHAPPL_SHORT_TERM_FOLDER=/var/lib/archappl/sts
+Environment=ARCHAPPL_MEDIUM_TERM_FOLDER=/var/lib/archappl/mts
+Environment=ARCHAPPL_LONG_TERM_FOLDER=/var/lib/archappl/lts
+
+# EPICS network settings, as in /etc/profile.d/epics.sh (services do not read it).
+Environment=EPICS_CA_AUTO_ADDR_LIST=YES
+Environment=EPICS_PVA_AUTO_ADDR_LIST=YES
+
+# systemd creates these directories, owned by epics, before each start:
+#   /var/lib/archappl/{sts,mts,lts}         archived data, shared by all four
+#   /var/cache/archappl/<web app>/{temp,work}  this Tomcat's scratch space
+StateDirectory=archappl archappl/sts archappl/mts archappl/lts
+CacheDirectory=archappl/%i archappl/%i/temp archappl/%i/work
+
+# Log the environment the service starts with (journalctl -u archappl@%i), to
+# check its settings against the shell's.
+ExecStartPre=/usr/bin/env
+# "run" keeps Tomcat in the foreground, so its output goes to journald.
+ExecStart=/usr/share/tomcat10/bin/catalina.sh run
+# The JVM exits with 143 after a normal SIGTERM shutdown.
+SuccessExitStatus=143
+# On shutdown the engine writes its buffers and ETL moves short-term data to
+# the medium-term store; both need mgmt, which stops last.
+TimeoutStopSec=180
+Restart=on-failure
+RestartSec=30

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Tomcat context.xml for the archiver's mgmt web app, the only web app that
+  uses the database. jdbc/archappl is the connection pool to the MariaDB
+  database that holds the archiver's PV configuration. The name jdbc/archappl
+  is fixed by the archiver.
+  Replace ARCHAPPL_DB_PASSWORD with the password of the MariaDB user archappl.
+  validationInterval="0" checks each connection before use, so the first
+  database call after a MariaDB restart does not fail on a closed connection.
+-->
+<Context>
+  <WatchedResource>WEB-INF/web.xml</WatchedResource>
+  <WatchedResource>${catalina.base}/conf/web.xml</WatchedResource>
+
+  <Resource name="jdbc/archappl"
+            auth="Container"
+            type="javax.sql.DataSource"
+            factory="org.apache.tomcat.jdbc.pool.DataSourceFactory"
+            driverClassName="org.mariadb.jdbc.Driver"
+            url="jdbc:mariadb://localhost:3306/archappl"
+            username="archappl"
+            password="ARCHAPPL_DB_PASSWORD"
+            testWhileIdle="true"
+            testOnBorrow="true"
+            testOnReturn="false"
+            validationQuery="SELECT 1"
+            validationInterval="0"
+            timeBetweenEvictionRunsMillis="30000"
+            maxActive="10"
+            maxIdle="10"
+            minIdle="2"
+            maxWait="10000"
+            initialSize="2"
+            removeAbandonedTimeout="60"
+            removeAbandoned="true"
+            logAbandoned="true"
+            minEvictableIdleTimeMillis="30000"
+            jmxEnabled="true" />
+</Context>

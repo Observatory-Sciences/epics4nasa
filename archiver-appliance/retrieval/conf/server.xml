@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Tomcat server.xml for the archiver's retrieval web app.
+  One HTTP port, 17668. Each web app has its own Tomcat and port:
+  mgmt 17665, engine 17666, etl 17667, retrieval 17668.
+  The shutdown port is disabled (-1): systemd stops Tomcat with SIGTERM.
+-->
+<Server port="-1" shutdown="SHUTDOWN">
+  <Listener className="org.apache.catalina.startup.VersionLoggerListener" />
+  <Listener className="org.apache.catalina.core.JreMemoryLeakPreventionListener" />
+  <Listener className="org.apache.catalina.mbeans.GlobalResourcesLifecycleListener" />
+  <Listener className="org.apache.catalina.core.ThreadLocalLeakPreventionListener" />
+
+  <Service name="Catalina">
+    <Connector port="17668" protocol="HTTP/1.1" connectionTimeout="20000" />
+    <Engine name="Catalina" defaultHost="localhost">
+      <!-- The web app is unpacked by hand into webapps/ and only changes
+           when an engineer deploys a new release, so Tomcat neither unpacks,
+           watches nor creates anything in this read-only directory tree. -->
+      <Host name="localhost" appBase="webapps"
+            unpackWARs="false" autoDeploy="false" createDirs="false" />
+    </Engine>
+  </Service>
+</Server>

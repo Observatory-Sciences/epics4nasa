@@ -1,0 +1,18 @@
+# systemd target for the EPICS Archiver Appliance: its four web apps, each in
+# its own Tomcat, run from the template unit archappl@.service. Start, stop,
+# restart, enable and disable the archiver through this target:
+#   sudo systemctl restart archappl.target
+# systemd starts mgmt first and stops it last (see archappl@.service).
+
+[Unit]
+Description=EPICS Archiver Appliance (mgmt, engine, etl, retrieval)
+Documentation=https://epicsarchiver.readthedocs.io/
+Wants=archappl@mgmt.service archappl@engine.service archappl@etl.service archappl@retrieval.service
+# By default a target is ordered after the units it wants, so a stop of the
+# target would return at once, before the web apps have stopped. The web apps
+# are ordered after the target instead (After=archappl.target in
+# archappl@.service), which needs these defaults off.
+DefaultDependencies=no
+
+[Install]
+WantedBy=multi-user.target
