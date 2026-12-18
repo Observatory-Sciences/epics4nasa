@@ -75,7 +75,7 @@ Layout and working practice:
 
 The archiver is four Java web apps that run together in one Tomcat server, started by systemd as the `epics` account. The engine collects samples from the IOCs, the ETL moves them through three stores on local disk, and clients read the history back through the retrieval app.
 
-*Diagram: The archiver is one service: four web apps in one Tomcat, data on local disk (Archiver Appliance on one host · one service, four web apps, three stores)*
+![The archiver is one service: the mgmt, retrieval, etl and engine web apps run in one Tomcat as service archappl, user epics. MariaDB holds the PV settings, engineers add PVs from a browser or curl, Phoebus reads history through retrieval, the engine monitors the demo IOC over Channel Access, and samples move from STS to MTS to LTS under /var/lib/archappl](images/archiver-architecture.png)
 
 Engineers add PVs through the mgmt web pages or its API; mgmt keeps each PV’s settings in MariaDB, so they survive a restart. The engine connects to each archived PV over Channel Access (or PV Access, for names that start with `pva://`) and writes its samples to the short-term store. ETL then moves older data to the medium-term and long-term stores, and retrieval reads all three to answer clients such as the Phoebus Data Browser ([Architecture](https://github.com/archiver-appliance/epicsarchiverap/blob/2.5.0/ARCHITECTURE.md)).
 
