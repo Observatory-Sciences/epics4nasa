@@ -298,6 +298,8 @@ The launcher starts Phoebus in the background and gives the prompt back, but Pho
 
 with today’s date and time, which shows that the site settings were read. Warnings about an unnamed module, a missing NLS value, the channel finder at `localhost:8080` and a missing memento are normal and can be ignored. The main window opens, titled CS-Studio, with a Welcome page: Phoebus is the code base of CS-Studio, and the release carries its name. The first time a user starts Phoebus the window is small, in the top left corner of the screen; maximise it. File > Exit closes Phoebus and saves the window layout for next time. Leave it open for the next step.
 
+The channel finder warnings come back, each with a `java.net.ConnectException` and a stack trace, every time you type a PV name into a field that suggests names, such as Add PV in the Data Browser. Phoebus looks PV names up in a ChannelFinder service, which this site does not run, and Phoebus 6.0.0 has no setting to turn that lookup off. The warnings are harmless.
+
 ### Step 6: Add Phoebus to the desktop applications menu
 
 A desktop entry lets every user, end users included, start Phoebus from the GNOME applications menu without a terminal. Create `/usr/share/applications/phoebus.desktop` as root with `sudoedit /usr/share/applications/phoebus.desktop`, and give it this content:
