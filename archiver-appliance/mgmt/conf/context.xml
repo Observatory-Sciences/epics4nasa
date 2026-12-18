@@ -7,6 +7,8 @@
   Replace ARCHAPPL_DB_PASSWORD with the password of the MariaDB user archappl.
   validationInterval="0" checks each connection before use, so the first
   database call after a MariaDB restart does not fail on a closed connection.
+  closeMethod="close" makes Tomcat close the pool's connections when mgmt
+  stops; without it, MariaDB logs "Aborted connection" for each of them.
 -->
 <Context>
   <WatchedResource>WEB-INF/web.xml</WatchedResource>
@@ -35,5 +37,6 @@
             removeAbandoned="true"
             logAbandoned="true"
             minEvictableIdleTimeMillis="30000"
-            jmxEnabled="true" />
+            jmxEnabled="true"
+            closeMethod="close" />
 </Context>

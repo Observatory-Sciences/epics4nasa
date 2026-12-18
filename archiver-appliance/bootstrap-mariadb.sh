@@ -16,7 +16,7 @@
 #      may use only that database
 #   2. creates the archiver's tables with the script in the mgmt web app
 #   3. puts the password into mgmt/conf/context.xml, in place of
-#      ARCHAPPL_DB_PASSWORD
+#      password="ARCHAPPL_DB_PASSWORD" (only there, not in the comments)
 #   4. lets only engineers and epics read context.xml, as it now holds the
 #      password
 #
@@ -42,7 +42,8 @@ if [[ ! $DB_PASSWORD =~ ^[A-Za-z0-9_-]+$ ]]; then
     exit 1
 fi
 [ -f "$SCHEMA" ] || { echo "Missing $SCHEMA: run bootstrap-archiver-tomcat.sh first" >&2; exit 1; }
-grep -q ARCHAPPL_DB_PASSWORD "$CONTEXT" || {
+PLACEHOLDER='password="ARCHAPPL_DB_PASSWORD"'
+grep -qF "$PLACEHOLDER" "$CONTEXT" || {
     echo "$CONTEXT has no ARCHAPPL_DB_PASSWORD placeholder: nothing changed" >&2
     exit 1
 }
@@ -67,7 +68,7 @@ MYSQL_PWD=$DB_PASSWORD mariadb --user=archappl archappl -e "SHOW TABLES"
 
 echo "Putting the password into $CONTEXT"
 content=$(<"$CONTEXT")
-printf '%s\n' "${content//ARCHAPPL_DB_PASSWORD/"$DB_PASSWORD"}" > "$CONTEXT"
+printf '%s\n' "${content//"$PLACEHOLDER"/"password=\"$DB_PASSWORD\""}" > "$CONTEXT"
 setfacl -m g:epics:r "$CONTEXT"
 chmod 660 "$CONTEXT"
 
