@@ -82,7 +82,9 @@ Layout and working practice:
 
 The archiver is four Java web apps, each in its own Tomcat server, started by systemd as the `epics` account. The engine collects samples from the IOCs, the ETL moves them through three stores on local disk, and clients read the history back through the retrieval app.
 
-![Four web apps, each in its own Tomcat: archappl.target starts the mgmt (port 17665), retrieval (17668), etl (17667) and engine (17666) services as user epics. MariaDB holds the PV settings, engineers add PVs from a browser or curl, Phoebus reads history through retrieval, the engine monitors the demo IOC over Channel Access, and samples move from STS to MTS to LTS under /var/lib/archappl](images/archiver-architecture.png)
+![archappl.target runs mgmt (HTTP 17665, Hazelcast 16670), engine (17666), etl (17667) and retrieval (17668), each in its own Tomcat, as user epics. Engine, etl and retrieval join mgmt's Hazelcast cluster on TCP 16670; mgmt controls the engine over HTTP 17666 and stores PV settings in MariaDB over JDBC 3306; retrieval fetches the newest samples from the engine over HTTP 17666. Engineers use mgmt over HTTP 17665, Phoebus reads history from retrieval over HTTP 17668, and the engine monitors the demo IOC over Channel Access 5064. The engine writes STS, etl moves data to MTS and LTS, and retrieval reads all three under /var/lib/archappl](images/archiver-architecture.png)
+
+*The four web apps and how they connect. Arrows point from client to server; each label gives the protocol and the server’s port.*
 
 Engineers add PVs through the mgmt web pages or its API; mgmt keeps each PV’s settings in MariaDB, so they survive a restart. The engine connects to each archived PV over Channel Access (or PV Access, for names that start with `pva://`) and writes its samples to the short-term store. ETL then moves older data to the medium-term and long-term stores, and retrieval reads all three to answer clients such as the Phoebus Data Browser ([Architecture](https://github.com/archiver-appliance/epicsarchiverap/blob/2.5.0/ARCHITECTURE.md)).
 
