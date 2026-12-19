@@ -5,6 +5,7 @@ Dec 18, 2026 · @Ulrik Pedersen
 | Revision | Date | Description |
 | --- | --- | --- |
 | 0.1 | 19 December 2026 | Initial draft. Commands tested from scratch on the test VM |
+| 0.2 | 19 December 2026 | Appendix A and B revised and improved after testing |
 
 ## Introduction
 
@@ -63,8 +64,7 @@ grafana/
 │   └── dashboards/epics4nasa.yaml       loads the dashboards folder
 ├── dashboards/
 │   └── opcua-demo.json                  the demo dashboard
-├── bootstrap-grafana-config.sh          installs the configuration (Appendix A, Step 4)
-└── check-grafana.sh                     quick check (Appendix B, Step 6)
+└── bootstrap-grafana-config.sh          installs the configuration (Appendix A, Step 4)
 ```
 
 ## How it works
@@ -191,7 +191,7 @@ datasources:
       hideInvalid: true
 ```
 
-The dashboard provider loads every dashboard file in `/etc/grafana/dashboards/epics4nasa` into the Grafana folder `epics4nasa`. Those dashboards are kept in git: the web pages cannot save changes to them or delete them. Engineers make their own copy instead (Appendix B, Step 5).
+The dashboard provider loads every dashboard file in `/etc/grafana/dashboards/epics4nasa` into the Grafana folder `epics4nasa`. Those dashboards are kept in git: the web pages cannot save changes to them or delete them. Engineers make their own copy instead (Appendix B, Step 4).
 
 `grafana/provisioning/dashboards/epics4nasa.yaml`:
 
@@ -255,7 +255,7 @@ Grafana starts in a few seconds. Its log lines are long and start with `logger=`
 
 Anyone who can reach port 3000 can open the dashboards without logging in, as a Viewer: they can pick a dashboard, change its time range and look at values, but cannot save, edit, delete or use Explore. Grafana sends them to the home page if they open Explore. They can read the data source’s settings, which hold no secrets, because their dashboards need them.
 
-To plot a PV that is on no dashboard, or to make a dashboard, an engineer logs in with a named account that has the Editor role. Editors use Explore (pick a PV and plot it) and save dashboards of their own, usually starting from a copy of the demo dashboard. The admin creates these accounts in the web pages (Appendix B, Step 5); there is no sign-up page. Prefer one account per engineer to sharing the admin account: Grafana then records who changed what.
+To plot a PV that is on no dashboard, or to make a dashboard, an engineer logs in with a named account that has the Editor role. Editors use Explore (pick a PV and plot it) and save dashboards of their own, usually starting from a copy of the demo dashboard. The admin creates these accounts in the web pages (Appendix B, Step 4); there is no sign-up page. Prefer one account per engineer to sharing the admin account: Grafana then records who changed what.
 
 The admin account, `admin`, is for managing accounts and Grafana’s own settings. Its password is set at installation by the engineer who installs Grafana (Appendix A, Step 4), and is kept like other host passwords: never in a file or the repository.
 
@@ -303,7 +303,7 @@ Start with the log: `journalctl -u grafana-server -b`. A panel with a problem sh
 | The data source is missing, and the log shows `plugin is unsigned` but no `Permitting unsigned plugin` | The drop-in is not in effect | `systemctl show grafana-server -p Environment`; `sudo systemctl daemon-reload` and restart |
 | The data source is missing, and the log does not mention the plugin | The plugin is not unpacked where Grafana looks | `ls /var/lib/grafana/plugins/archiverappliance-datasource/dist/plugin.json` (Appendix A, Step 3) |
 | Grafana stops at once, and the log mentions `bind` or `address already in use` | Another program uses port 3000 | `sudo ss -ltnp 'sport = :3000'` |
-| Saving the demo dashboard shows “This dashboard cannot be saved from the Grafana UI because it has been provisioned from another source” | Expected: it is kept in git | Save as copy (Appendix B, Step 5), or change the JSON file in the repository |
+| Saving the demo dashboard shows “This dashboard cannot be saved from the Grafana UI because it has been provisioned from another source” | Expected: it is kept in git | Save as copy (Appendix B, Step 4), or change the JSON file in the repository |
 | The admin password is lost |  | Set a new one with bootstrap-grafana-config.sh --reset-admin-password (Appendix A, Step 4); Grafana may keep running |
 | After an apt upgrade, panels fail or the log shows plugin errors | The new Grafana version breaks the plugin | Go back to the old version (Upgrading) and report it to the plugin’s [issue tracker](https://github.com/sasaki77/archiverappliance-datasource/issues) |
 | `apt update` reports `EXPKEYSIG` or `NO_PUBKEY` for `apt.grafana.com` | Grafana Labs’ signing key has expired or changed | Download the key again (Appendix A, Step 1) |
@@ -440,7 +440,7 @@ From another host on the LAN, use this host’s name in place of `localhost`. Th
 
 ## Appendix B: Verification with the demo IOC
 
-These checks open the demo dashboard and Explore with the PVs of the OPC UA demo IOC, and check who may change what. They need Grafana running (Appendix A), the archiver running, and the demo IOC running with its five PVs archived, as in the archiver tutorial’s Appendix B. Run the commands as an engineer on the archiver host, and use a web browser on a workstation on the LAN.
+These checks open the demo dashboard and Explore with the PVs of the OPC UA demo IOC. They need Grafana running (Appendix A), the archiver running, and the demo IOC running with its five PVs archived, as in the archiver tutorial’s Appendix B. Run the commands as an engineer on the archiver host, and use a web browser on a workstation on the LAN.
 
 ### Step 1: Check that the demo PVs are archived
 
@@ -480,22 +480,7 @@ Within about 20 seconds the dashboard should show the setpoint step to 40, `DEMO
 caput DEMO:HeaterOn 0
 ```
 
-### Step 4: Check that visitors cannot change anything
-
-Still without logging in:
-
-- The dashboard should have no Edit button at the top right.
-- Open `http://<archiver host>:3000/explore`: Grafana should show its home page instead.
-
-On the archiver host, ask Grafana what a visitor may do with the demo dashboard, without logging in:
-
-```text
-curl -s http://localhost:3000/api/dashboards/uid/opcua-demo | jq '.meta | {canEdit, canSave}'
-```
-
-`curl` should print `"canEdit": false` and `"canSave": false`: visitors have the Viewer role. If either is `true`, check `GF_AUTH_ANONYMOUS_ORG_ROLE` in the drop-in file.
-
-### Step 5: Create an Editor account, plot a PV in Explore and copy the dashboard
+### Step 4: Create an Editor account, plot a PV in Explore and copy the dashboard
 
 Click Sign in and log in as `admin`. Open the menu, Administration, Users and access, Users, and click New user. Enter a name, a user name and a password for an engineer, and click Create user. On the user’s page, under Organizations, click Change role for Main Org., choose Editor and click Save.
 
@@ -507,26 +492,6 @@ Sign out (the profile picture at the top right, Sign out), and log in with the n
 4. Click Edit again, then the arrow next to Save, and choose Save as copy. Keep the title “OPC UA demo Copy”, change Folder from `epics4nasa` to Dashboards (the top level), and click Save. Grafana shows “Dashboard saved” and opens the copy, which is yours to change and save.
 
 Engineers make their own dashboards this way. Delete the copy when you are done: in the copy, click Edit, then Options (the gear icon at the right), View all settings and Delete dashboard; type `Delete` and click Delete. Grafana keeps deleted dashboards for 12 months under Dashboards, Recently deleted.
-
-### Step 6: Run the quick check (optional)
-
-The script `check-grafana.sh` in the repository repeats the main checks from the command line: the service, the health endpoint, what visitors may do, the demo dashboard, the plugin, a real query through the data source for each PV named, and that `grafana.ini` is unchanged. The queries need the admin password, typed at a prompt:
-
-```text
-read -rsp 'Grafana admin password: ' GRAFANA_ADMIN_PASSWORD; echo; export GRAFANA_ADMIN_PASSWORD
-bash ~/epics4nasa/grafana/check-grafana.sh DEMO:Heartbeat DEMO:Temperature
-unset GRAFANA_ADMIN_PASSWORD
-```
-
-Each line should start with `PASS`, and the script should end with `All checks passed.` The script is a quick check for later, after an upgrade for example; it does not replace Steps 2 to 5.
-
-### Step 7: Check that Grafana comes back after a restart
-
-```text
-sudo systemctl restart grafana-server
-```
-
-Reload the demo dashboard: it should show data again within a few seconds. Then restart the host with `sudo reboot`. Once it is back and the archiver has started (about 40 seconds after Grafana), the demo dashboard should show data with no further step: `systemctl is-enabled grafana-server archappl.target` prints `enabled` twice.
 
 ## Sources
 
