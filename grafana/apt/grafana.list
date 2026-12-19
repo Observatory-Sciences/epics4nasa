@@ -1,0 +1,4 @@
+# Grafana Labs' package repository: Grafana OSS (package grafana).
+# Signed by the key in /etc/apt/keyrings/grafana.asc, from
+# https://apt.grafana.com/gpg-full.key. apt/grafana.pref pins the version.
+deb [signed-by=/etc/apt/keyrings/grafana.asc] https://apt.grafana.com stable main

@@ -1,0 +1,289 @@
+{
+  "uid": "opcua-demo",
+  "title": "OPC UA demo",
+  "description": "Demo for the Grafana tutorial: make your own copy with Edit, then Save > Save as copy.",
+  "tags": [
+    "epics4nasa",
+    "demo"
+  ],
+  "timezone": "browser",
+  "editable": true,
+  "graphTooltip": 1,
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "refresh": "",
+  "schemaVersion": 41,
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Temperature and setpoint",
+      "description": "DEMO:Temperature and DEMO:Setpoint, every archived sample (operator raw).",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 10
+      },
+      "datasource": {
+        "type": "sasaki77-archiverappliance-datasource",
+        "uid": "epics-archiver"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "sasaki77-archiverappliance-datasource",
+            "uid": "epics-archiver"
+          },
+          "target": "DEMO:Temperature",
+          "operator": "raw",
+          "alias": "",
+          "regex": false,
+          "aliasPattern": "",
+          "functions": []
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "sasaki77-archiverappliance-datasource",
+            "uid": "epics-archiver"
+          },
+          "target": "DEMO:Setpoint",
+          "operator": "raw",
+          "alias": "",
+          "regex": false,
+          "aliasPattern": "",
+          "functions": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "decimals": 1,
+          "custom": {
+            "lineInterpolation": "stepAfter",
+            "showPoints": "never",
+            "spanNulls": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "DEMO:Setpoint"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "state-timeline",
+      "title": "Heater and controller status",
+      "description": "DEMO:HeaterOn and DEMO:Status, every archived change (operator raw).",
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 18,
+        "h": 7
+      },
+      "datasource": {
+        "type": "sasaki77-archiverappliance-datasource",
+        "uid": "epics-archiver"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "sasaki77-archiverappliance-datasource",
+            "uid": "epics-archiver"
+          },
+          "target": "DEMO:HeaterOn",
+          "operator": "raw",
+          "alias": "",
+          "regex": false,
+          "aliasPattern": "",
+          "functions": []
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "sasaki77-archiverappliance-datasource",
+            "uid": "epics-archiver"
+          },
+          "target": "DEMO:Status",
+          "operator": "raw",
+          "alias": "",
+          "regex": false,
+          "aliasPattern": "",
+          "functions": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "Off",
+                        "color": "text",
+                        "index": 0
+                      },
+                      "1": {
+                        "text": "On",
+                        "color": "orange",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "Off",
+                        "color": "text",
+                        "index": 0
+                      },
+                      "1": {
+                        "text": "Heating",
+                        "color": "orange",
+                        "index": 1
+                      },
+                      "2": {
+                        "text": "At setpoint",
+                        "color": "green",
+                        "index": 2
+                      },
+                      "3": {
+                        "text": "Fault",
+                        "color": "red",
+                        "index": 3
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "mergeValues": true,
+        "showValue": "auto",
+        "rowHeight": 0.8,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Heartbeat",
+      "description": "Latest DEMO:Heartbeat in the time range (operator last). It counts up once a second while the IOC runs.",
+      "gridPos": {
+        "x": 18,
+        "y": 10,
+        "w": 6,
+        "h": 7
+      },
+      "datasource": {
+        "type": "sasaki77-archiverappliance-datasource",
+        "uid": "epics-archiver"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "sasaki77-archiverappliance-datasource",
+            "uid": "epics-archiver"
+          },
+          "target": "DEMO:Heartbeat",
+          "operator": "last",
+          "alias": "",
+          "regex": false,
+          "aliasPattern": "",
+          "functions": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      }
+    }
+  ]
+}

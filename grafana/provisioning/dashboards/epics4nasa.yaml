@@ -1,0 +1,15 @@
+# Grafana dashboard provider, read at start-up from
+# /etc/grafana/provisioning/dashboards/. Loads every dashboard JSON file in
+# /etc/grafana/dashboards/epics4nasa/ into the Grafana folder "epics4nasa".
+apiVersion: 1
+
+providers:
+  - name: epics4nasa
+    type: file
+    folder: epics4nasa
+    # The files are the master copy: the web UI cannot save changes to these
+    # dashboards or delete them. Make your own copy with "Save as copy".
+    allowUiUpdates: false
+    disableDeletion: true
+    options:
+      path: /etc/grafana/dashboards/epics4nasa

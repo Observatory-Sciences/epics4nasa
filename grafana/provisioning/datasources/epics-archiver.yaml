@@ -1,0 +1,25 @@
+# Grafana data source for the EPICS Archiver Appliance, read at start-up
+# from /etc/grafana/provisioning/datasources/. Edit this file, not the
+# data source page in the web UI (editable: false locks it there), then
+# restart grafana-server.
+apiVersion: 1
+
+datasources:
+  - name: EPICS Archiver
+    type: sasaki77-archiverappliance-datasource
+    # Fixed id, used by the provisioned dashboards.
+    uid: epics-archiver
+    # The Grafana server fetches the data, not the browser, so localhost is
+    # the archiver host itself: the retrieval web app's Tomcat.
+    access: proxy
+    url: http://localhost:17668/retrieval
+    isDefault: true
+    editable: false
+    jsonData:
+      # Queries run in the plugin's backend inside Grafana.
+      useBackend: true
+      # Every sample, not averaged to the panel width. Panels can set
+      # another operator per query (mean, max, last, ...).
+      defaultOperator: raw
+      # Leave out samples the archiver marks invalid.
+      hideInvalid: true

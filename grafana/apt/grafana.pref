@@ -1,0 +1,6 @@
+# Keep Grafana on minor version 13.4: point releases (security fixes)
+# still install with apt, but a move to 13.5 or 14 needs this pin edited
+# after the archiver data source plugin has been checked against it.
+Package: grafana
+Pin: version 13.4.*
+Pin-Priority: 900
