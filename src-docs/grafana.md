@@ -8,7 +8,7 @@ Dec 18, 2026 · @Ulrik Pedersen
 
 ## Introduction
 
-Grafana shows archived PVs as web dashboards that anyone on the facility LAN can open in a browser, with nothing to install. This report installs Grafana OSS 13.4 on the archiver host, runs it as a systemd service, and connects it to the EPICS Archiver Appliance through the archiver data source plugin. Engineers use it to review test runs afterwards: plot the PVs over the run’s time range and share the dashboards with each other.
+Grafana shows archived PVs as web dashboards that anyone on the facility LAN can open in a browser, with nothing to install. This report installs Grafana OSS 13.4 on the archiver host, runs it as a systemd service, and connects it to the EPICS Archiver Appliance through the archiver data source plugin. Engineers use it to plot the PVs over time and share the dashboards with each other.
 
 - Purpose: a repeatable Grafana installation that the facility’s engineers can rebuild, upgrade and operate.
 - Prerequisites: the archiver host from the EPICS Archiver Appliance tutorial (version 0.3), with the archiver running. For the checks in Appendix B, the OPC UA demo IOC must be running and its five PVs archived, as in that tutorial’s Appendix B.
@@ -24,7 +24,8 @@ In scope:
 
 Out of scope:
 
-- Live display during a test (the plugin’s live-update feature), alerting, LDAP or single sign-on, HTTPS and a reverse proxy.
+- Live display during a test (the plugin’s live-update feature), alerting, LDAP or single sign-on.
+- Cyber security hardening, including HTTPS (TLS) or a reverse proxy in front of Grafana. Grafana serves plain HTTP, so it must stay on the air-gapped controls network and never be exposed to a wider network.
 - Other data sources, and Grafana on a different host from the archiver.
 - Backups of Grafana’s database, which holds the engineers’ own dashboards: this report names the file; how it is backed up is agreed with the site, like the archiver’s data.
 
