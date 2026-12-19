@@ -63,6 +63,7 @@ grafana/
 │   └── dashboards/epics4nasa.yaml       loads the dashboards folder
 ├── dashboards/
 │   └── opcua-demo.json                  the demo dashboard
+├── bootstrap-grafana-config.sh          installs the configuration (Appendix A, Step 4)
 └── check-grafana.sh                     quick check (Appendix B, Step 6)
 ```
 
@@ -107,11 +108,8 @@ The last five keep Grafana from calling out to the internet, which the facility 
 # settings, as GF_<SECTION>_<KEY> environment variables that override the
 # same keys in /etc/grafana/grafana.ini. grafana.ini stays as the package
 # ships it, so package upgrades never ask to merge it. No secrets here.
-# Install with:
-#   sudo install -d -m 755 /etc/systemd/system/grafana-server.service.d
-#   sudo install -m 644 epics4nasa.conf /etc/systemd/system/grafana-server.service.d/
-#   sudo systemctl daemon-reload
-#   sudo systemctl restart grafana-server
+# Installed by ../bootstrap-grafana-config.sh; run it again after editing
+# this file.
 # Check with: systemctl show grafana-server -p Environment
 #
 # No ordering on archappl.target: Grafana starts without the archiver, and
@@ -223,7 +221,7 @@ The demo dashboard, “OPC UA demo” (`opcua-demo.json`, id `opcua-demo`), show
 | Heater and controller status | State timeline, with the states’ names | `DEMO:HeaterOn`, `DEMO:Status` | `raw` |
 | Heartbeat | Single value | `DEMO:Heartbeat` | `last` |
 
-To change a dashboard that is kept in git, edit its JSON file in the repository (or make a copy in the web pages, change it, and use Export, then Export as JSON), install the file again and wait about 10 seconds: Grafana rereads the folder by itself.
+To change a dashboard that is kept in git, edit its JSON file in the repository (or make a copy in the web pages, change it, and use Export, then Export as JSON), run bootstrap-grafana-config.sh again (Appendix A, Step 4) and wait about 10 seconds: Grafana rereads the folder by itself.
 
 ## Service deployment
 
@@ -259,7 +257,7 @@ Anyone who can reach port 3000 can open the dashboards without logging in, as a 
 
 To plot a PV that is on no dashboard, or to make a dashboard, an engineer logs in with a named account that has the Editor role. Editors use Explore (pick a PV and plot it) and save dashboards of their own, usually starting from a copy of the demo dashboard. The admin creates these accounts in the web pages (Appendix B, Step 5); there is no sign-up page. Prefer one account per engineer to sharing the admin account: Grafana then records who changed what.
 
-The admin account, `admin`, is for managing accounts and Grafana’s own settings. Its password is set at installation by the engineer who installs Grafana (Appendix A, Step 5), and is kept like other host passwords: never in a file or the repository.
+The admin account, `admin`, is for managing accounts and Grafana’s own settings. Its password is set at installation by the engineer who installs Grafana (Appendix A, Step 4), and is kept like other host passwords: never in a file or the repository.
 
 Grafana serves plain HTTP, so passwords cross the LAN unencrypted when engineers log in. This matches the rest of the facility’s tools today; HTTPS can be added later with a certificate from the site.
 
@@ -306,7 +304,7 @@ Start with the log: `journalctl -u grafana-server -b`. A panel with a problem sh
 | The data source is missing, and the log does not mention the plugin | The plugin is not unpacked where Grafana looks | `ls /var/lib/grafana/plugins/archiverappliance-datasource/dist/plugin.json` (Appendix A, Step 3) |
 | Grafana stops at once, and the log mentions `bind` or `address already in use` | Another program uses port 3000 | `sudo ss -ltnp 'sport = :3000'` |
 | Saving the demo dashboard shows “This dashboard cannot be saved from the Grafana UI because it has been provisioned from another source” | Expected: it is kept in git | Save as copy (Appendix B, Step 5), or change the JSON file in the repository |
-| The admin password is lost |  | Set a new one as in Appendix A, Step 5; Grafana may keep running |
+| The admin password is lost |  | Set a new one with bootstrap-grafana-config.sh --reset-admin-password (Appendix A, Step 4); Grafana may keep running |
 | After an apt upgrade, panels fail or the log shows plugin errors | The new Grafana version breaks the plugin | Go back to the old version (Upgrading) and report it to the plugin’s [issue tracker](https://github.com/sasaki77/archiverappliance-datasource/issues) |
 | `apt update` reports `EXPKEYSIG` or `NO_PUBKEY` for `apt.grafana.com` | Grafana Labs’ signing key has expired or changed | Download the key again (Appendix A, Step 1) |
 
@@ -366,7 +364,7 @@ sudo apt install -y grafana
 dpkg-query -W grafana
 ```
 
-`dpkg-query` should print `grafana` and `13.4.0`. The installation ends with a note that Grafana is not started; Step 6 starts it once the configuration is in place. The package creates the `grafana` account, `/etc/grafana` (owned by root, readable by the `grafana` group), `/var/lib/grafana` and `/var/log/grafana`.
+`dpkg-query` should print `grafana` and `13.4.0`. The installation ends with a note that Grafana is not started; Step 5 starts it once the configuration is in place. The package creates the `grafana` account, `/etc/grafana` (owned by root, readable by the `grafana` group), `/var/lib/grafana` and `/var/log/grafana`.
 
 ### Step 3: Install the archiver data source plugin
 
@@ -391,36 +389,30 @@ ls /var/lib/grafana/plugins/archiverappliance-datasource/dist
 
 Grafana’s own command `grafana cli plugins install` can also install a plugin, but it downloads the file itself and cannot check its checksum, so this report unpacks the checked file instead.
 
-### Step 4: Install the configuration
+### Step 4: Install the configuration and set the admin password
+
+The script `bootstrap-grafana-config.sh`, in the folder `grafana` of the epics4nasa repository, installs the configuration files shown in Configuration and sets the admin password. Comments at the top of the script explain each part. It:
+
+- installs the service settings, the drop-in file `epics4nasa.conf`, and makes systemd read them.
+- installs the data source and dashboard provisioning files and the demo dashboard in `/etc/grafana`, readable only by `root` and the `grafana` group.
+- asks for the admin password twice and sets it. This also creates Grafana’s database, `/var/lib/grafana/grafana.db`, owned by the `grafana` account. Setting the password before Grafana first starts means the default password, `admin`, is never in use. The password does not appear on screen, in the shell history or in any file.
+- restarts Grafana if it is already running, so that it reads the new files. On a new installation it is not running yet: Step 5 starts it.
+
+It stops without changing anything if Grafana is not installed or the two passwords differ.
+
+Choose the admin password, run the script, and type the password twice at its prompts. Then check that systemd has the service settings:
 
 ```text
 cd ~/epics4nasa/grafana
-sudo install -d -m 755 /etc/systemd/system/grafana-server.service.d
-sudo install -m 644 grafana-server.service.d/epics4nasa.conf /etc/systemd/system/grafana-server.service.d/
-sudo install -o root -g grafana -m 640 provisioning/datasources/epics-archiver.yaml /etc/grafana/provisioning/datasources/
-sudo install -o root -g grafana -m 640 provisioning/dashboards/epics4nasa.yaml /etc/grafana/provisioning/dashboards/
-sudo install -d -o root -g grafana -m 755 /etc/grafana/dashboards/epics4nasa
-sudo install -o root -g grafana -m 640 dashboards/opcua-demo.json /etc/grafana/dashboards/epics4nasa/
-sudo systemctl daemon-reload
+./bootstrap-grafana-config.sh
 systemctl show grafana-server -p Environment
 ```
 
-The files are shown in Configuration. `systemctl show` should print one long line that starts `Environment=PLUGIN_UNIX_SOCKET_DIR=/run/grafana` and holds the variables from the drop-in file. The package’s own `sample.yaml` files in the provisioning folders stay: they define nothing.
+The script should end with `Admin password set` and `Done.` `systemctl show` should print one long line that starts `Environment=PLUGIN_UNIX_SOCKET_DIR=/run/grafana` and holds the variables from the drop-in file. The package’s own `sample.yaml` files in the provisioning folders stay: they define nothing.
 
-### Step 5: Set the admin password
+Run the script again after changing a file in the repository: it installs the files again, restarts Grafana and leaves the password as it is. To set a new admin password, for example when it is lost, run it with the option `--reset-admin-password`.
 
-Choose the admin password and type it at the prompt; it does not appear on screen, in the shell history or in any file:
-
-```text
-cd /
-read -rsp 'New Grafana admin password: ' GRAFANA_ADMIN_PASSWORD; echo
-printf '%s\n' "$GRAFANA_ADMIN_PASSWORD" | sudo -u grafana grafana cli admin reset-admin-password --password-from-stdin
-unset GRAFANA_ADMIN_PASSWORD
-```
-
-Among many log lines, `grafana cli` should print `Admin password changed successfully ✔`. Run it as the `grafana` account, as shown: on a new installation it also creates Grafana’s database, `/var/lib/grafana/grafana.db`, which must belong to `grafana`. Run it from `/`, as the first line does: in your home folder, which the `grafana` account cannot read, `grafana cli` stops with `panic: error getting work directory: stat .: permission denied`. Setting the password before Grafana first starts means the default password, `admin`, is never in use.
-
-### Step 6: Start Grafana
+### Step 5: Start Grafana
 
 ```text
 sudo systemctl enable --now grafana-server
@@ -436,7 +428,7 @@ curl -s http://localhost:3000/api/health | jq
 
 `curl` should print JSON with `"database": "ok"` and `"version": "13.4.0"`.
 
-### Step 7: Check the web pages
+### Step 6: Check the web pages
 
 Open Grafana in a web browser on the host, without logging in:
 
