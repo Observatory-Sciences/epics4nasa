@@ -7,6 +7,7 @@ Dec 18, 2026 · @Ulrik Pedersen
 | 0.1 | 18 December 2026 | Initial draft for discussion. Commands not yet tested |
 | 0.2 | 18 December 2026 | One Tomcat per web app, as the archiver documentation recommends. Bootstrap scripts for the Tomcat instances and the configuration database. |
 | 0.3 | 18 December 2026 | Retested from scratch on the test workstation. Checksum check for the download, notes on harmless warnings, corrected checks and references. mgmt closes its database connections when it stops, and the database script no longer writes the password into a comment. |
+| 0.4 | 19 December 2026 | Phoebus’s archiver settings come from the site settings file in the epics4nasa repository, with a workaround for archiver issue #566. Troubleshooting row for that fault |
 
 ## Introduction
 
@@ -222,6 +223,7 @@ Start with the log: `journalctl -u 'archappl@*' -b`, or `journalctl -u archappl@
 | `curl` to port 17665 fails, or returns HTTP error 500, for about 40 seconds after a start | The archiver is still starting | Wait for `All components in this appliance have started up` in the log |
 | A PV stays in `Initial sampling` | The archiver cannot connect to the PV | `caget` the PV on the archiver host. The archiver searches the same way, with the EPICS settings in its unit file |
 | The Data Browser shows no archived data | The archiver’s URLs are missing from Phoebus’s `settings.ini`, or the PV is not archived yet | Appendix B, Steps 3 and 7 |
+| Plotting a PV logs `java.lang.ArithmeticException: / by zero` in the retrieval web app’s log and `InvalidProtocolBufferException` in Phoebus’s log | Phoebus’s `settings.ini` lacks the workaround for archiver issue #566 | Appendix B, Step 7 |
 | The disk fills up | The long-term store keeps all data | `du -sh /var/lib/archappl/*` |
 | The log shows `Read-only file system` | The archiver tried to write outside `/var/lib/archappl` and `/var/cache/archappl`, which the unit’s sandbox (`ProtectSystem=strict`) does not allow | The path in the message. Report it before loosening the sandbox |
 | An array PV (a waveform) never connects or stores no samples, while short PVs work | The array is larger than Channel Access accepts by default, 16384 bytes (about 2000 numbers) | Add `Environment=EPICS_CA_MAX_ARRAY_BYTES=<bytes>` to the unit file, at least the IOC’s own value, then `sudo systemctl daemon-reload` and restart |
@@ -507,15 +509,25 @@ Wait for `All components in this appliance have started up`, stop following the 
 
 ### Step 7: Plot the history in Phoebus
 
-The Phoebus Data Browser reads archived data from the retrieval web app with the `pbraw` protocol, the archiver’s `data_retrieval_url` with `http` replaced by `pbraw` ([CS-Studio](https://epicsarchiver.readthedocs.io/en/2.5.0/reader/guides/cstudio.html)). Add these two lines to Phoebus’s site settings, `/opt/epics/extensions/phoebus/settings.ini`, using the archiver host’s name in place of `localhost` on other hosts:
+The Phoebus Data Browser reads archived data from the retrieval web app with the `pbraw` protocol, the archiver’s `data_retrieval_url` with `http` replaced by `pbraw` ([CS-Studio](https://epicsarchiver.readthedocs.io/en/2.5.0/reader/guides/cstudio.html)). Phoebus’s site settings file, installed from the epics4nasa repository in the Phoebus Installation and First Screen tutorial (Appendix A, Step 3), already holds the archiver’s address and a workaround for a fault in this archiver release. Check that the installed file has them:
 
 ```text
-# Archived data: the EPICS Archiver Appliance.
-org.csstudio.trends.databrowser3/urls=pbraw://localhost:17668/retrieval|Archiver
-org.csstudio.trends.databrowser3/archives=pbraw://localhost:17668/retrieval|Archiver
+grep -v '^#' /opt/epics/extensions/phoebus/settings.ini | grep -i archive
 ```
 
-`urls` lists the archives offered when searching for PVs; `archives` are the ones a newly added PV reads from. Restart Phoebus, then:
+The output should be these three lines:
+
+```text
+org.csstudio.trends.databrowser3/urls=pbraw://localhost:17668/retrieval|Archiver
+org.csstudio.trends.databrowser3/archives=pbraw://localhost:17668/retrieval|Archiver
+org.phoebus.archive.reader.appliance/ppOptimizedWithLastSample=false
+```
+
+`urls` lists the archives offered when searching for PVs; `archives` are the ones a newly added PV reads from. On a host other than the archiver host, `localhost` should be the archiver host’s name.
+
+The third line works around a fault in archiver 2.5.0: for plots shorter than 1.6 hours, such as the Data Browser’s default hour, the retrieval web app fails with `/ by zero` ([issue #566](https://github.com/archiver-appliance/epicsarchiverap/issues/566)), and Phoebus logs errors before it falls back to a slower way of reading the data. Remove the line once an archiver release includes the fix.
+
+If a line is missing, install the file again as in the Phoebus tutorial. Restart Phoebus, then:
 
 1. Open the menu Applications, Display, Data Browser.
 2. Right-click the plot, choose Add PV and enter `DEMO:Temperature`.

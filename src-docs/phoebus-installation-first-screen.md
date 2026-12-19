@@ -5,6 +5,7 @@ Dec 17, 2026 · @Ulrik Pedersen
 | Revision | Date | Description |
 | --- | --- | --- |
 | 0.1 | 17 December 2026 | Initial tutorial for discussion. Commands tested on an Ubuntu 24.04 desktop |
+| 0.2 | 19 December 2026 | Site settings file from the epics4nasa repository, with the Data Browser’s archiver settings and a workaround for an Archiver Appliance 2.5.0 fault |
 
 ## Introduction
 
@@ -42,7 +43,7 @@ Phoebus 6.0.0 is installed from its Linux release archive and runs on the Java 2
 | --- | --- | --- | --- |
 | Phoebus | 6.0.0 (released 9 October 2026) | `/opt/epics/extensions/phoebus` | `phoebus-linux-6.0.0.tar.gz`, about 325 MB, from the [v6.0.0 release on GitHub](https://github.com/ControlSystemStudio/phoebus/releases/tag/v6.0.0) |
 | Java runtime | 21 | `/usr/bin/java` | OS package `openjdk-21-jre`, installed in Appendix A, Step 2 of the host configuration design |
-| Site settings |  | `/opt/epics/extensions/phoebus/settings.ini` | Written by an engineer (Appendix A, Step 3) |
+| Site settings |  | `/opt/epics/extensions/phoebus/settings.ini` | Copied from the epics4nasa repository by an engineer (Appendix A, Step 3) |
 | Desktop menu entry |  | `/usr/share/applications/phoebus.desktop` | Written by an engineer with sudo (Appendix A, Step 6) |
 | Per-user state |  | `~/.phoebus` in each user’s home directory | Created by Phoebus the first time a user starts it |
 
@@ -74,7 +75,7 @@ A settings file given with `phoebus.sh -settings <file>` overrides both for that
 
 Each line of `settings.ini` has the form `<package>/<setting>=<value>`, for example `org.phoebus.pv.ca/auto_addr_list=true`; lines starting with `#` are comments. Phoebus keeps settings for the session only: a preference changed inside Phoebus is gone after a restart, so lasting changes go in `settings.ini`.
 
-The site file starts with these settings:
+The site file, `phoebus/settings.ini` in the epics4nasa repository, holds these settings:
 
 | Setting | Value | Why |
 | --- | --- | --- |
@@ -83,8 +84,11 @@ The site file starts with these settings:
 | `org.phoebus.pv.pva/epics_pva_addr_list` | empty | The same for PV Access |
 | `org.phoebus.pv.pva/epics_pva_auto_addr_list` | `YES` | The same for PV Access |
 | `org.phoebus.pv/default` | `ca` | A PV name with no prefix, such as `DEMO:Setpoint`, uses Channel Access. `pva://DEMO:Setpoint` uses PV Access |
+| `org.csstudio.trends.databrowser3/urls` | `pbraw://localhost:17668/retrieval`, named `Archiver` | The archives the Data Browser offers when searching for PVs: the EPICS Archiver Appliance (EPICS Archiver Appliance tutorial). On other hosts, `localhost` becomes the archiver host’s name |
+| `org.csstudio.trends.databrowser3/archives` | The same | The archives a PV newly added to the Data Browser reads from |
+| `org.phoebus.archive.reader.appliance/ppOptimizedWithLastSample` | `false` | Works around a fault in Archiver Appliance 2.5.0, which fails with `/ by zero` on plots shorter than 1.6 hours ([issue #566](https://github.com/archiver-appliance/epicsarchiverap/issues/566)). Remove it once an archiver release includes the fix |
 
-These match the built-in defaults and `/etc/profile.d/epics.sh`, but they are written out so the network settings are visible in one place. Phoebus does not read the `EPICS_CA_*` variables from `epics.sh`, so if the network changes, both files must change.
+The network settings match the built-in defaults and `/etc/profile.d/epics.sh`, but they are written out so the network settings are visible in one place. Phoebus does not read the `EPICS_CA_*` variables from `epics.sh`, so if the network changes, both files must change.
 
 Other settings sites usually add later, once there are deployed screens:
 
@@ -232,25 +236,15 @@ ls -l phoebus/phoebus.sh
 
 The output should start with `-rwxrwxr-x` and show the group `engineers`.
 
-### Step 3: Write the site settings
+### Step 3: Install the site settings
 
-Create `/opt/epics/extensions/phoebus/settings.ini` in an editor, for example with `vim /opt/epics/extensions/phoebus/settings.ini`. No `sudo` is needed. Give it this content:
+The site settings file comes ready-made from the folder [phoebus](https://github.com/Observatory-Sciences/epics4nasa/tree/main/phoebus) of the epics4nasa repository. The command expects a copy of the repository in your home directory, `~/epics4nasa`, cloned as in the OPC UA Demo IOC tutorial. No `sudo` is needed:
 
 ```text
-# Phoebus site settings, read by every user's Phoebus at start-up.
-# Keep the network settings in step with /etc/profile.d/epics.sh.
-
-# Channel Access: isolated LAN, find PVs by broadcast on every interface.
-org.phoebus.pv.ca/addr_list=
-org.phoebus.pv.ca/auto_addr_list=true
-
-# PV Access: the same.
-org.phoebus.pv.pva/epics_pva_addr_list=
-org.phoebus.pv.pva/epics_pva_auto_addr_list=YES
-
-# PV names with no prefix use Channel Access.
-org.phoebus.pv/default=ca
+install -m 664 ~/epics4nasa/phoebus/settings.ini /opt/epics/extensions/phoebus/settings.ini
 ```
+
+Configuration explains each setting. On a host other than the archiver host, edit the installed file and replace `localhost` in the two `org.csstudio.trends.databrowser3` lines with the archiver host’s name.
 
 Check that it is readable by everyone:
 
